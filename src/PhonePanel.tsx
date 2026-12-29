@@ -13,6 +13,7 @@ function Code({ text }: { text: string }) {
 export default function PhonePanel({ notify }: Pick<Editor, "notify">) {
   const [phone, setPhone] = useState<Phone>();
   const [busy, setBusy] = useState(false);
+  const [pick, setPick] = useState(0);
   useEffect(() => {
     const look = () => api.phone().then(setPhone).catch(() => {});
     look();
@@ -26,15 +27,24 @@ export default function PhonePanel({ notify }: Pick<Editor, "notify">) {
   }
 
   if (!phone) return null;
+  const link = phone.links[pick] ?? phone.links[0];
   return (
     <motion.section className="phone-panel" initial={{ opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} transition={{ type: "spring", bounce: 0.2, duration: 0.5 }}>
-      {phone.url ? (
+      {link ? (
         <>
-          <motion.div className="qr" key={phone.url} initial={{ scale: 0.6, rotate: -8, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ type: "spring", bounce: 0.4, duration: 0.7 }}><Code text={phone.url} /></motion.div>
+          <motion.div className="qr" key={link.url} initial={{ scale: 0.6, rotate: -8, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ type: "spring", bounce: 0.4, duration: 0.7 }}><Code text={link.url} /></motion.div>
           <div>
             <h3>{phone.connected ? "Telefon połączony" : "Zeskanuj aparatem telefonu"}</h3>
+            {phone.links.length > 1 && (
+              <>
+                <p>Komputer jest w dwóch sieciach. Jeśli kod nie otwiera strony, wybierz drugą i zeskanuj jeszcze raz.</p>
+                <div className="sides nets" role="group" aria-label="Sieć">
+                  {phone.links.map((l, i) => <button key={l.url} aria-pressed={l === link} onClick={() => setPick(i)}>{l.wifi ? "Wi-Fi" : "Kabel"}</button>)}
+                </div>
+              </>
+            )}
             <ol>
-              <li>Telefon musi być w tym samym Wi-Fi co komputer.</li>
+              <li>{phone.links.length > 1 ? (link.wifi ? "Połącz telefon z tym samym Wi-Fi co komputer." : "Połącz telefon z Wi-Fi routera, do którego idzie kabel.") : "Połącz telefon z Wi-Fi tego samego routera co komputer."}</li>
               <li>Gdy Windows zapyta o zaporę, wybierz „Zezwalaj”.</li>
               <li>Oprzyj telefon obok monitora i graj. Mapa i strona zmienią się same.</li>
             </ol>

@@ -90,7 +90,8 @@ export type Worth = {
   days: [number, number][];
 };
 export type UpdateStatus = { current: string; newer: { version: string; notes: string } | null };
-export type Phone = { url: string | null; connected: boolean };
+/** Każda sieć komputera ma swój adres. Telefon widzi tylko tę, w której sam jest. */
+export type Phone = { links: { url: string; wifi: boolean }[]; connected: boolean };
 
 export const api = {
   find: (accountId?: string) => invoke<FoundConfig>("find_config", { accountId }),

@@ -7,7 +7,7 @@ use serde_json::json;
 use std::{
     fs,
     io::Write,
-    net::{IpAddr, Ipv4Addr, UdpSocket},
+    net::Ipv4Addr,
     path::{Path, PathBuf},
     sync::{Arc, Mutex},
     time::{Duration, Instant},
@@ -28,17 +28,24 @@ struct Saved {
     on: bool,
 }
 
-struct Running {
-    server: Arc<Server>,
+/// Jedna sieć komputera. Kabel i Wi-Fi to często dwie różne, a telefon widzi tylko swoją.
+#[derive(Serialize, Clone)]
+struct Link {
+    /// Adres do kodu QR. Klucz jest po #, więc przeglądarka nie wysyła go w adresie.
     url: String,
+    wifi: bool,
+}
+
+struct Running {
+    servers: Vec<Arc<Server>>,
+    links: Vec<Link>,
     seen: Option<Instant>,
 }
 static NOW: Mutex<Option<Running>> = Mutex::new(None);
 
 #[derive(Serialize)]
 pub struct State {
-    /// Adres do kodu QR. Klucz jest po #, więc przeglądarka nie wysyła go w adresie.
-    url: Option<String>,
+    links: Vec<Link>,
     connected: bool,
 }
 
@@ -49,23 +56,69 @@ fn running() -> std::sync::MutexGuard<'static, Option<Running>> {
 pub fn state() -> State {
     let now = running();
     State {
-        url: now.as_ref().map(|r| r.url.clone()),
+        links: now.as_ref().map(|r| r.links.clone()).unwrap_or_default(),
         connected: now.as_ref().and_then(|r| r.seen).is_some_and(|t| t.elapsed() < Duration::from_secs(7)),
     }
 }
 
-/// Adres komputera w sieci domowej. Połączenie UDP tylko wybiera kartę sieciową i niczego nie wysyła.
-fn home_address() -> Option<Ipv4Addr> {
+/// Adresy komputera w sieciach domowych, najpierw Wi-Fi, bo tam zwykle jest telefon.
+/// Liczą się tylko karty z routerem, więc karty wirtualne i odłączone odpadają.
+fn home_addresses() -> Vec<(Ipv4Addr, bool)> {
     #[cfg(debug_assertions)]
-    if let Ok(ip) = std::env::var("KONF_TELEFON") {
-        return ip.parse().ok();
+    if let Ok(list) = std::env::var("KONF_TELEFON") {
+        return list.split(',').enumerate().filter_map(|(i, ip)| Some((ip.parse().ok()?, i == 0))).collect();
     }
-    let s = UdpSocket::bind("0.0.0.0:0").ok()?;
-    s.connect("192.0.2.1:9").ok()?;
-    match s.local_addr().ok()?.ip() {
-        IpAddr::V4(ip) if ip.is_private() => Some(ip),
-        _ => None,
+    let mut found = adapters();
+    found.sort_by_key(|(_, wifi)| !wifi);
+    found
+}
+
+#[cfg(not(windows))]
+fn adapters() -> Vec<(Ipv4Addr, bool)> {
+    Vec::new()
+}
+
+#[cfg(windows)]
+fn adapters() -> Vec<(Ipv4Addr, bool)> {
+    use windows_sys::Win32::{
+        NetworkManagement::{
+            IpHelper::{GetAdaptersAddresses, GAA_FLAG_INCLUDE_GATEWAYS, IP_ADAPTER_ADDRESSES_LH},
+            Ndis::IfOperStatusUp,
+        },
+        Networking::WinSock::{AF_INET, SOCKADDR_IN},
+    };
+    const CABLE: u32 = 6;
+    const WIFI: u32 = 71;
+    let mut size = 32 * 1024u32;
+    let mut buf: Vec<u64> = Vec::new();
+    // Lista mogła urosnąć między pytaniami, stąd kilka prób.
+    let ok = (0..3).any(|_| {
+        buf = vec![0; size as usize / 8 + 1];
+        // SAFETY: bufor jest wyrównany do 8 bajtów i ma co najmniej `size` bajtów.
+        unsafe { GetAdaptersAddresses(AF_INET as u32, GAA_FLAG_INCLUDE_GATEWAYS, std::ptr::null(), buf.as_mut_ptr().cast(), &mut size) == 0 }
+    });
+    let mut out = Vec::new();
+    let mut next = if ok { buf.as_ptr().cast::<IP_ADAPTER_ADDRESSES_LH>() } else { std::ptr::null() };
+    // SAFETY: Windows wypełnił listę wskaźnikami w obrębie `buf`, który żyje do końca funkcji.
+    unsafe {
+        while let Some(a) = next.as_ref() {
+            next = a.Next;
+            if a.OperStatus != IfOperStatusUp || !matches!(a.IfType, CABLE | WIFI) || a.FirstGatewayAddress.is_null() {
+                continue;
+            }
+            let mut at = a.FirstUnicastAddress;
+            while let Some(u) = at.as_ref() {
+                at = u.Next;
+                if let Some(s) = u.Address.lpSockaddr.cast::<SOCKADDR_IN>().as_ref() {
+                    let ip = Ipv4Addr::from(u32::from_be(s.sin_addr.S_un.S_addr));
+                    if s.sin_family == AF_INET && ip.is_private() {
+                        out.push((ip, a.IfType == WIFI));
+                    }
+                }
+            }
+        }
     }
+    out
 }
 
 fn valid_key(key: &str) -> bool {
@@ -96,17 +149,28 @@ pub fn resume(app: AppHandle, data: PathBuf) {
 pub fn start(app: AppHandle, data: PathBuf) -> Res<State> {
     let mut now = running();
     if now.is_none() {
-        let ip = home_address().ok_or("Nie widzę sieci domowej. Połącz komputer z tym samym Wi-Fi lub routerem co telefon.")?;
+        let homes = home_addresses();
+        if homes.is_empty() {
+            return Err("Nie widzę sieci domowej. Połącz komputer z tym samym Wi-Fi lub routerem co telefon.".into());
+        }
         let key = match saved(&data) {
             Some(s) => s.key,
             None => new_key()?,
         };
         // Zajęty port zwykle znaczy drugą kopię aplikacji, wtedy bierzemy dowolny wolny.
-        let server = Server::http((ip, PORT)).or_else(|_| Server::http((ip, 0))).map_err(|_| "Nie mogę włączyć połączenia z telefonem.")?;
-        let host = server.server_addr().to_ip().ok_or("Nie mogę włączyć połączenia z telefonem.")?.to_string();
+        let open: Vec<_> = homes
+            .into_iter()
+            .filter_map(|(ip, wifi)| {
+                let server = Server::http((ip, PORT)).or_else(|_| Server::http((ip, 0))).ok()?;
+                let host = server.server_addr().to_ip()?.to_string();
+                Some((Arc::new(server), host, wifi))
+            })
+            .collect();
+        if open.is_empty() {
+            return Err("Nie mogę włączyć połączenia z telefonem.".into());
+        }
         save(&data, &Saved { key: key.clone(), on: true })?;
-        let server = Arc::new(server);
-        for _ in 0..WORKERS {
+        for (server, host, _) in open.iter().flat_map(|o| std::iter::repeat_n(o, WORKERS)) {
             let (server, app, data, host, key) = (server.clone(), app.clone(), data.clone(), host.clone(), key.clone());
             std::thread::spawn(move || {
                 for req in server.incoming_requests() {
@@ -114,7 +178,11 @@ pub fn start(app: AppHandle, data: PathBuf) -> Res<State> {
                 }
             });
         }
-        *now = Some(Running { server, url: format!("http://{host}/#{key}"), seen: None });
+        *now = Some(Running {
+            links: open.iter().map(|(_, host, wifi)| Link { url: format!("http://{host}/#{key}"), wifi: *wifi }).collect(),
+            servers: open.into_iter().map(|(server, ..)| server).collect(),
+            seen: None,
+        });
     }
     drop(now);
     Ok(state())
@@ -123,8 +191,8 @@ pub fn start(app: AppHandle, data: PathBuf) -> Res<State> {
 /// Wyłączenie zmienia też klucz, więc stary kod QR przestaje działać.
 pub fn stop(data: &Path) -> Res<State> {
     if let Some(r) = running().take() {
-        for _ in 0..WORKERS {
-            r.server.unblock();
+        for server in r.servers.iter().flat_map(|s| std::iter::repeat_n(s, WORKERS)) {
+            server.unblock();
         }
     }
     save(data, &Saved { key: new_key()?, on: false })?;
@@ -235,6 +303,15 @@ mod tests {
         for bad in ["/index.html", "/zdjecia/../index.html", "/assets/%2e%2e/x", "/telefon.json", "//assets/x", "/api/stan"] {
             assert_eq!(public_file(bad), None, "{bad}");
         }
+    }
+
+    /// Pokazuje sieci tego komputera: `cargo test real_networks -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn real_networks() {
+        let found = adapters();
+        println!("{found:?}");
+        assert!(found.iter().all(|(ip, _)| ip.is_private()));
     }
 
     #[test]
