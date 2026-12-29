@@ -22,10 +22,21 @@ import "@fontsource-variable/sofia-sans";
 import "@fontsource-variable/sofia-sans-extra-condensed";
 import "./app.css";
 
-const views = { Klawisze: Keys, Zakupy: Buys, FPS: Fps, Celownik: Crosshair, HUD: Hud, Granaty: Smokes, Taktyki: Tactics, Mecz: Match, Trening: Practice, Dziennik: Journal, Ekwipunek: Worth, Przegląd: Review, Paczka: Share, Kopie: Backups };
+const views = { Rzuty: Smokes, Taktyki: Tactics, Trening: Practice, "Na żywo": Match, Dziennik: Journal, Celownik: Crosshair, HUD: Hud, Klawisze: Keys, Zakupy: Buys, FPS: Fps, Ekwipunek: Worth, Kopie: Backups, Przegląd: Review, Paczka: Share };
 type View = keyof typeof views;
+/** Menu od najważniejszego. Zakładka z kilkoma ekranami pokazuje je u góry. */
+const menu: [string, View[]][] = [
+  ["Granaty", ["Rzuty", "Taktyki", "Trening"]],
+  ["Mecz", ["Na żywo", "Dziennik"]],
+  ["Celownik", ["Celownik"]],
+  ["HUD", ["HUD"]],
+  ["Klawisze", ["Klawisze", "Zakupy"]],
+  ["FPS", ["FPS"]],
+  ["Ekwipunek", ["Ekwipunek"]],
+  ["Konfig", ["Kopie", "Przegląd", "Paczka"]],
+];
 /** Kolor światła w tle zmienia się razem z zakładką. */
-const light: Partial<Record<View, string>> = { FPS: "#4fc7a0", HUD: "#7f9cf0", Mecz: "#ef6f45", Trening: "#4fc7a0", Dziennik: "#7f9cf0", Taktyki: "#e0604a", Przegląd: "#7cc4b8" };
+const light: Partial<Record<View, string>> = { FPS: "#4fc7a0", HUD: "#7f9cf0", "Na żywo": "#ef6f45", Trening: "#4fc7a0", Dziennik: "#7f9cf0", Taktyki: "#e0604a", Przegląd: "#7cc4b8" };
 type Note = { text: string; bad?: boolean };
 
 const plural = (n: number) =>
@@ -35,7 +46,7 @@ export default function App() {
   const [config, setConfig] = useState<FoundConfig>();
   const [phase, setPhase] = useState<"start" | "searching" | "clearing" | "ready">("start");
   const [error, setError] = useState("");
-  const [view, setView] = useState<View>("Klawisze");
+  const [view, setView] = useState<View>("Rzuty");
   const [changes, setChanges] = useState<Changes>(noChanges);
   const [saving, setSaving] = useState(false);
   const [note, setNote] = useState<Note>();
@@ -68,7 +79,7 @@ export default function App() {
       if (same && before.side === now?.side) return;
       live.current = now;
       setMatch(now);
-      if (now && !same) setView((v) => (v === "Trening" ? v : "Mecz"));
+      if (now && !same) setView((v) => (v === "Trening" ? v : "Na żywo"));
     });
     return () => { stop.then((f) => f()); };
   }, []);
@@ -140,6 +151,7 @@ export default function App() {
     notify,
   };
   const Current = views[view];
+  const [group, screens] = menu.find(([, list]) => list.includes(view))!;
 
   return (
     <MotionConfig reducedMotion="user">
@@ -148,10 +160,10 @@ export default function App() {
         <div className="shell" ref={shell} data-opening={phase !== "ready" || undefined} inert={phase !== "ready"}>
           <nav aria-label="Ekrany">
             <strong className="brand"><img src="/ikona.webp" alt="" width={34} height={34} />Zadyma</strong>
-            {(Object.keys(views) as View[]).map((v) => (
-              <button key={v} aria-current={v === view ? "page" : undefined} onClick={(e) => show(v, e.currentTarget)}>
-                {v === view && <motion.span layoutId="here" className="here" transition={{ type: "spring", bounce: 0.18, duration: 0.45 }} />}
-                <span>{v}</span>
+            {menu.map(([name, list]) => (
+              <button key={name} aria-current={name === group ? "page" : undefined} onClick={(e) => show(list[0], e.currentTarget)}>
+                {name === group && <motion.span layoutId="here" className="here" transition={{ type: "spring", bounce: 0.18, duration: 0.45 }} />}
+                <span>{name}</span>
               </button>
             ))}
             <div className="account">
@@ -168,6 +180,11 @@ export default function App() {
             <Update dirty={count > 0} />
           </nav>
           <main key={view}>
+            {screens.length > 1 && (
+              <div className="sides screens" role="group" aria-label={group}>
+                {screens.map((v) => <button key={v} aria-pressed={v === view} onClick={() => setView(v)}>{v}</button>)}
+              </div>
+            )}
             <Current key={`${view}-${editor.config.account.id}`} {...editor} />
           </main>
           <AnimatePresence>

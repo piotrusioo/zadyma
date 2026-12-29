@@ -18,7 +18,7 @@ Według [Pomocy Steam](https://help.steampowered.com/en/faqs/view/571A-97DA-70E9
 | 4 | Czy wysyła klawisze lub ruchy myszy? | Nie. |
 | 5 | Czy podsłuchuje klawiaturę w tle? | Nie. Widzi klawisze tylko we własnym oknie. |
 | 6 | Czy rysuje coś na ekranie gry? | Nie, nie ma nakładki. |
-| 7 | Czy tworzy zakazane bindy? | Nie. Jeden klawisz nie robi kilku ruchów. Zakładka Przegląd ostrzega przed takimi bindami. Od wersji 1.0 nie ma też żadnych opóźnień (`sleep`, `exec_async`). |
+| 7 | Czy tworzy zakazane bindy? | Nie. Jeden klawisz nie robi kilku ruchów. Ekran Konfig → Przegląd ostrzega przed takimi bindami. Od wersji 1.0 nie ma też żadnych opóźnień (`sleep`, `exec_async`). |
 | 8 | Czy teleport do smoka działa na meczu? | Nie. Wymaga `sv_cheats 1`, a serwery Valve na to nie pozwalają. |
 | 9 | Czy podgląda grę w niedozwolony sposób? | Nie. Mapę i wynik wysyła sama gra przez [Game State Integration](https://developer.valvesoftware.com/wiki/Counter-Strike:_Global_Offensive_Game_State_Integration), funkcję Valve. Aplikacja nie dostaje pozycji przeciwników. |
 | 10 | Czy cudza paczka może przemycić komendę? | Nie. Przyjmowane są tylko ustawienia wyglądu z listy i same liczby. |
@@ -41,7 +41,7 @@ Samo okno wyświetla Microsoft Edge WebView2, osobny program wbudowany w Windows
 - `cs2_video.txt` w folderze Steam: tylko przy zamkniętej grze
 - własny folder w AppData
 
-Przed zmianą ustawień robi kopię (zakładka Kopie). Pliki gry `.vpk` czyta, żeby pokazać mapy. Biblioteki gry czyta z dysku tylko w Przeglądzie i tylko przy zamkniętej grze.
+Przed zmianą ustawień robi kopię (Konfig → Kopie). Pliki gry `.vpk` czyta, żeby pokazać mapy. Biblioteki gry czyta z dysku tylko w Przeglądzie i tylko przy zamkniętej grze.
 
 ## Zasady Valve dla bindów
 

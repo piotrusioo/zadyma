@@ -208,7 +208,8 @@ export default function Smoke({ inside, tint }: { inside: boolean; tint: string 
       // Po chwili bez ruchu dym zastyga, więc bezczynna aplikacja nic nie liczy.
       if (!changing && last && (!document.hasFocus() || document.hidden || now - active > (goal ? 9000 : 60000))) { last = 0; return; }
       frame = requestAnimationFrame(draw);
-      if (last && now - last < 15) return;
+      // Do około 140 klatek: płynnie na szybkim monitorze, a karta się nie męczy.
+      if (last && now - last < 6.5) return;
       const dt = Math.min(0.033, last ? (now - last) / 1000 : 0.016);
       last = now;
       // Miasteczko na starcie musi być ostre, sam dym we wnętrzu już nie.
