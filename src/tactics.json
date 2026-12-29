@@ -1,0 +1,290 @@
+[
+ {
+  "id": "cd874d62-7e87-5da0-9237-5defc1f5bc24",
+  "map": "de_mirage",
+  "name": "Wejście na A",
+  "side": "T",
+  "steps": [
+   {
+    "throw": "bb4277a1-409e-4d2c-aa01-7861913cd0e0",
+    "who": 1
+   },
+   {
+    "throw": "1ae5efea-0053-4eb9-8703-1ab3e13b3e97",
+    "who": 2
+   },
+   {
+    "throw": "4169c6de-a461-43af-ba30-51d6f3b5883b",
+    "who": 3
+   },
+   {
+    "throw": "58d008f2-147f-423a-a2ca-f07159ea2940",
+    "who": 4
+   }
+  ]
+ },
+ {
+  "id": "f317fde4-5956-5812-9b6b-2101b2a22cf9",
+  "map": "de_mirage",
+  "name": "Wejście na B",
+  "side": "T",
+  "steps": [
+   {
+    "throw": "53157d39-88f0-4c3e-ab3a-36d6e4225594",
+    "who": 1
+   },
+   {
+    "throw": "2d509f9b-edcc-4d2c-a35d-0a257e4c18f8",
+    "who": 2
+   },
+   {
+    "throw": "d85ab8c6-ee4e-4003-88ff-382d19522449",
+    "who": 4
+   }
+  ]
+ },
+ {
+  "id": "90ef1310-b162-509b-b339-3946b5afa2e3",
+  "map": "de_mirage",
+  "name": "Przejęcie środka",
+  "side": "T",
+  "steps": [
+   {
+    "throw": "907ba19b-97c6-4db9-808d-3f42d4e5cd85",
+    "who": 1
+   },
+   {
+    "throw": "06d3c397-f9d9-4f49-8e5f-46cf3cd5c097",
+    "who": 2
+   },
+   {
+    "throw": "52bb2de0-7f6e-4169-aaa6-f3082abd9fc7",
+    "who": 3
+   }
+  ]
+ },
+ {
+  "id": "94a9eb66-13e1-5a7b-9e43-1541eb5aec00",
+  "map": "de_dust2",
+  "name": "Wejście na A z długiej",
+  "side": "T",
+  "steps": [
+   {
+    "throw": "3be4b438-cd25-4489-b5e9-5dd00128ffa2",
+    "who": 1
+   },
+   {
+    "throw": "4f2f0b14-3d59-4c52-bccf-6530ec0a5af4",
+    "who": 2
+   },
+   {
+    "throw": "bf015e94-9faf-45c5-b3cc-913ba1549279",
+    "who": 3
+   },
+   {
+    "throw": "8eafd00a-8808-420e-9891-1c3f730fb901",
+    "who": 4
+   }
+  ]
+ },
+ {
+  "id": "adb648f0-e561-50fe-ae40-7530cf02a9f0",
+  "map": "de_dust2",
+  "name": "Wejście na B",
+  "side": "T",
+  "steps": [
+   {
+    "throw": "860dd8f2-cc23-432e-81a7-03ebd7956940",
+    "who": 1
+   },
+   {
+    "throw": "da71a7e4-b931-41b1-98e2-83adbd154149",
+    "who": 2
+   },
+   {
+    "throw": "df97e2f3-1d17-4bae-b2c2-5ed5a5e58b9f",
+    "who": 3
+   }
+  ]
+ },
+ {
+  "id": "6d26f1b0-1ec9-589e-9c2f-0d34aef2d5dc",
+  "map": "de_inferno",
+  "name": "Wejście na A",
+  "side": "T",
+  "steps": [
+   {
+    "throw": "0f841ac4-9405-4b5b-b22f-05b8f5e759e8",
+    "who": 1
+   },
+   {
+    "throw": "e75e081e-e9c0-4867-aa3a-bd98032948f4",
+    "who": 2
+   },
+   {
+    "throw": "6dd08e1b-0541-4830-afc5-8912b3d42e3c",
+    "who": 3
+   },
+   {
+    "throw": "72380cee-8cfc-407c-bd34-8bd9d47038fa",
+    "who": 4
+   }
+  ]
+ },
+ {
+  "id": "a2f1893b-5b7d-55a8-92df-09b84fb91957",
+  "map": "de_inferno",
+  "name": "Wejście na B",
+  "side": "T",
+  "steps": [
+   {
+    "throw": "5fa178bc-449b-4c8c-9e2e-cf2d0e886d9e",
+    "who": 1
+   },
+   {
+    "throw": "5a8bb1ba-f6cf-4154-90be-b5b0966e3d03",
+    "who": 2
+   },
+   {
+    "throw": "b41c928c-b7b2-4fa4-a53e-600a443cd9d1",
+    "who": 3
+   },
+   {
+    "throw": "9b20b21f-f66c-4eeb-9db5-8517e8fbb0a7",
+    "who": 4
+   }
+  ]
+ },
+ {
+  "id": "1262735f-4bce-5366-866a-59b1608ad9e0",
+  "map": "de_nuke",
+  "name": "Ściana na zewnątrz",
+  "side": "T",
+  "steps": [
+   {
+    "throw": "18fcc7ff-5cbb-4c47-83db-146f61b8d052",
+    "who": 1
+   },
+   {
+    "throw": "cf5a8986-db21-47d3-8ff7-158488a79649",
+    "who": 2
+   },
+   {
+    "throw": "cea4f726-3040-4986-a5c2-7759dccd275d",
+    "who": 3
+   }
+  ]
+ },
+ {
+  "id": "8ad15c06-4388-5f52-932c-d45eadda0827",
+  "map": "de_ancient",
+  "name": "Wejście na A",
+  "side": "T",
+  "steps": [
+   {
+    "throw": "521b8e3c-4b6d-469d-afb0-2ab156417971",
+    "who": 1
+   },
+   {
+    "throw": "f9b7fcae-cf91-452d-bb37-58173f343b91",
+    "who": 2
+   },
+   {
+    "throw": "b9551e65-ca23-47e3-9ead-71eec1bf0b35",
+    "who": 3
+   },
+   {
+    "throw": "9d0ff488-d80d-4203-80df-873fb1cdd2b4",
+    "who": 4
+   }
+  ]
+ },
+ {
+  "id": "d5927af8-96b9-5744-9ec0-3bcf44c9304a",
+  "map": "de_ancient",
+  "name": "Wejście na B",
+  "side": "T",
+  "steps": [
+   {
+    "throw": "f23208f1-d06a-4779-a7a0-1014b4d100ea",
+    "who": 1
+   },
+   {
+    "throw": "d68d6243-a80d-4d70-83d0-b73d737f95e0",
+    "who": 2
+   },
+   {
+    "throw": "f99477a0-1d17-443e-950b-08659204f47a",
+    "who": 3
+   },
+   {
+    "throw": "b1345c97-5e08-4caa-b95a-500dfe0a85c4",
+    "who": 4
+   }
+  ]
+ },
+ {
+  "id": "e86e6c87-64a5-57a2-8fa6-c44d0f7675d3",
+  "map": "de_anubis",
+  "name": "Wejście na A",
+  "side": "T",
+  "steps": [
+   {
+    "throw": "0c6571c8-f70b-47b5-887b-bfb695031f28",
+    "who": 1
+   },
+   {
+    "throw": "f3f1db0b-3790-4aa0-9957-979dcd2bf02e",
+    "who": 2
+   },
+   {
+    "throw": "967c1297-9d3f-481b-acb5-4e9ed9a49988",
+    "who": 3
+   }
+  ]
+ },
+ {
+  "id": "3c375d4f-b251-51d8-9a83-f46218d0b836",
+  "map": "de_overpass",
+  "name": "Wejście na B",
+  "side": "T",
+  "steps": [
+   {
+    "throw": "90b33b2f-6fbb-4ca2-b295-007e1497158e",
+    "who": 1
+   },
+   {
+    "throw": "7a9d44eb-4a45-484b-b199-7529f6e026ee",
+    "who": 2
+   },
+   {
+    "throw": "29c91e37-7651-4118-9951-c9e07d453f02",
+    "who": 3
+   },
+   {
+    "throw": "bf2acbb3-b5ea-4384-822d-10302775d673",
+    "who": 4
+   }
+  ]
+ },
+ {
+  "id": "d0fd43a4-a75e-555e-82f1-11421ae80d8b",
+  "map": "de_overpass",
+  "name": "Wejście na A",
+  "side": "T",
+  "steps": [
+   {
+    "throw": "6657c06c-a592-4f12-bcb0-b675eee72f35",
+    "who": 1
+   },
+   {
+    "throw": "6c82955f-55fc-4750-81e2-2d95d625fcf2",
+    "who": 3
+   },
+   {
+    "throw": "d1fe0ef2-f626-483e-98f5-1e19c077406c",
+    "who": 4
+   }
+  ]
+ }
+]

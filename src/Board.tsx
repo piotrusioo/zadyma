@@ -1,0 +1,75 @@
+import { useRef, type MouseEvent, type PointerEvent, type ReactNode } from "react";
+import { motion, useReducedMotion, useSpring } from "motion/react";
+import type { Kind } from "./config";
+
+/** Jeden rzut na planszy. Punkty są w jednostkach mapki, czyli od 0 do 1024. */
+export type Flight = { id: string; from: number[]; to: number[]; r: number; kind: Kind; color?: string; delay?: number; dim?: boolean };
+export const FLIGHT = 0.75;
+
+const pct = (n: number) => `${(n / 1024) * 100}%`;
+const slab = [7, 6, 5, 4, 3, 2, 1];
+const steps = Array.from({ length: 13 }, (_, i) => i / 12);
+/** Warstwy dymu: [wysokość, wielkość, przesunięcie]. Razem wyglądają jak kula. */
+const puffs = Array.from({ length: 16 }, (_, i) => { const up = i / 15; return [up, 0.3 + 0.85 * Math.sqrt(1 - (up * 1.25 - 0.3) ** 2), Math.sin(i * 2.4) * 0.07]; });
+
+function Throw({ f, z }: { f: Flight; z: number }) {
+  const [ax, ay] = f.from, [bx, by] = f.to;
+  const far = Math.max(1, Math.hypot(bx - ax, by - ay));
+  // Mapka rośnie przy zbliżeniu tylko wszerz, więc wysokość trzeba przemnożyć.
+  const h = Math.min(230, Math.max(70, far * 0.42)) * z;
+  const delay = f.delay ?? 0;
+  const arc = `M0 ${h}Q${far / 2} ${-h} ${far} ${h}`;
+  const ball = { cx: steps.map((t) => t * far), cy: steps.map((t) => h - 4 * h * t * (1 - t)) };
+  return (
+    <div className="throw3d" data-kind={f.kind} data-dim={f.dim || undefined} style={{ ["--w" as string]: f.color }}>
+      <svg className="arc" viewBox={`0 0 ${far} ${h}`} preserveAspectRatio="none" aria-hidden="true"
+        style={{ left: pct(ax), top: pct(ay - h), width: pct(far), height: pct(h), transform: `rotateZ(${Math.atan2(by - ay, bx - ax)}rad) rotateX(-90deg)` }}>
+        <motion.path d={arc} initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: FLIGHT, delay, ease: "linear" }} />
+        <motion.circle r={9 / Math.sqrt(z)} initial={{ cx: 0, cy: h }} animate={{ ...ball, opacity: [1, 1, 0] }}
+          transition={{ duration: FLIGHT, delay, ease: "linear", opacity: { duration: 0.25, delay: delay + FLIGHT - 0.05 } }} />
+      </svg>
+      {puffs.map(([up, size, shift], i) => (
+        <motion.i key={i} className="puff" style={{ left: pct(bx - f.r + shift * f.r), top: pct(by - f.r - shift * f.r), width: pct(f.r * 2) }}
+          initial={{ scale: 0, z: "0cqw", opacity: 0 }}
+          animate={{ scale: size, z: `${((up * f.r * 1.5 * z) / 10.24).toFixed(2)}cqw`, opacity: 1 }}
+          transition={{ type: "spring", bounce: 0.3, duration: 0.9, delay: delay + FLIGHT - 0.05 + i * 0.016 }} />
+      ))}
+      <motion.i className="shock" style={{ left: pct(bx - f.r * 2), top: pct(by - f.r * 2), width: pct(f.r * 4) }}
+        initial={{ scale: 0, opacity: 0.9 }} animate={{ scale: 1, opacity: 0 }} transition={{ duration: 0.7, delay: delay + FLIGHT - 0.05, ease: "easeOut" }} />
+    </div>
+  );
+}
+
+type Props = { image: string; alt: string; view?: { z: number; x: number; y: number }; flat?: boolean; close?: boolean; flights: Flight[]; onClick?: (e: MouseEvent<SVGSVGElement>) => void; children: ReactNode };
+
+/** Mapka jako makieta na stole: przechyla się za myszą, a rzuty lecą nad nią łukiem. */
+export default function Board({ image, alt, view = { z: 1, x: 0, y: 0 }, flat, close, flights, onClick, children }: Props) {
+  const still = useReducedMotion();
+  const box = useRef<HTMLDivElement>(null);
+  const rx = useSpring(0, { stiffness: 90, damping: 18 }), rz = useSpring(0, { stiffness: 90, damping: 18 });
+
+  function lean(e: PointerEvent) {
+    if (still || flat) return;
+    const b = box.current!.getBoundingClientRect();
+    rx.set(((e.clientY - b.top) / b.height - 0.5) * -9);
+    rz.set(((e.clientX - b.left) / b.width - 0.5) * -10);
+  }
+  const rest = () => { rx.set(0); rz.set(0); };
+  const spring = { type: "spring", bounce: 0, duration: flat ? 0.35 : 0.9 } as const;
+
+  return (
+    <div ref={box} className="board" onPointerMove={lean} onPointerLeave={rest}>
+      <motion.div className="tilt" initial={{ rotateX: 0, scale: still ? 1 : 0.86, opacity: 0 }}
+        animate={{ rotateX: flat ? 0 : close ? 50 : 36, rotateZ: flat ? 0 : close ? -10 : 0, scale: flat ? 1 : view.z > 1.05 ? 1.12 : 1.14, opacity: 1 }} transition={spring}>
+        <motion.div className="tilt" style={flat ? undefined : { rotateX: rx, rotateZ: rz }}>
+          <motion.div className="zoom" initial={false} animate={{ scale: view.z, x: `${view.x}%`, y: `${view.y}%` }} transition={{ type: "spring", bounce: 0, duration: 0.8 }}>
+            {!flat && slab.map((k) => <img key={k} className="slab" src={image} alt="" style={{ transform: `translateZ(${-k * 0.4}cqw)`, filter: `brightness(${k === 7 ? 0.12 : 0.34})` }} />)}
+            <img src={image} alt={alt} />
+            <svg viewBox="0 0 1024 1024" onClick={onClick}>{children}</svg>
+            {!flat && flights.map((f) => <Throw key={f.id} f={f} z={view.z} />)}
+          </motion.div>
+        </motion.div>
+      </motion.div>
+    </div>
+  );
+}
