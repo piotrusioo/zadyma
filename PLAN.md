@@ -66,7 +66,7 @@ Każda porada mówi: co masz, co polecamy, wpływ (duży / średni / mały) i co
 - [x] 20. **Skarbiec.** Ekwipunek pokazuje obrazy skinów w gablotach (`src/Vault.tsx`) i wykres wartości: średnie z 90, 30 i 7 dni od razu, a dzień po dniu z `wartosc.json`, zapisywanego przy każdym otwarciu zakładki. Obrazy rzeczy ze schowków są w `schowki.json` w polu `wyglad`.
 - [x] 21. **Telefon jako drugi ekran.** Zakładka Mecz, „Pokaż na telefonie”. Serwer (`src-tauri/src/phone.rs`) działa tylko po włączeniu, tylko do odczytu i tylko z kluczem z kodu QR. Strona telefonu to `telefon.html` i `src/telefon.tsx`. Jeszcze niesprawdzone na prawdziwym telefonie.
 - [x] 22. **Pewne i trudne rzuty, bezpieczeństwo.** Wszystkie rzuty w ruchu zmierzone drugi raz w CS2, a trafienie liczone także w pionie. Chybione i niepewne usunięte: zostało 214 smoków, 54 od Valve oraz 112 flashy i mołotowów własnych plus 2 od Valve. Trudne mają znaczek, miejsce 1 (celowanie), miejsce 2 (rzut) z `src/trudne.json` i trzecie zdjęcie. Analiza VAC jest w `BEZPIECZENSTWO.md`.
-- [ ] 17. **GitHub.** Repozytorium, instalator, link i automatyczne aktualizacje.
+- [x] 17. **GitHub.** Publiczne repozytorium `piotrusioo/zadyma`, instalator w wydaniach i aktualizacje z aplikacji.
 
 Kolejność: 10 przed 11, żeby nowe granaty od razu dodawać już sprawdzonym sposobem. 17 można zrobić w każdej chwili.
 
