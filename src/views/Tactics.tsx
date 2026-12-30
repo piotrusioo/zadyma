@@ -112,16 +112,17 @@ export default function Tactics({ config, setConfig, notify, match }: Editor) {
       <div className="smokes tactics">
         <div className="map">
           {!radar ? <p>Wczytuję mapkę z gry…</p> : (
-            <Board image={radar.url} alt={`Mapa ${maps.find(([m]) => m === map)?.[1]}`} close={!!tactic} flights={flights}>
+            <Board image={radar.url} alt={`Mapa ${maps.find(([m]) => m === map)?.[1]}`} close={!!tactic} flights={flights}
+              onPick={(id) => setStep(id === step ? undefined : id)} label={(id) => { const s = find(id); return [s?.name ?? "", s?.throw]; }}>
                 {tactic?.steps.map((x, i) => {
                   const s = find(x.throw);
                   if (!s) return null;
                   const [ax, ay] = toMap(s.pos), end = s.land && toMap(s.land);
                   return (
-                    <g key={x.throw} data-who={x.who} data-dim={(step && step !== x.throw) || undefined} onClick={() => setStep(step === x.throw ? undefined : x.throw)}>
+                    <g key={x.throw} data-who={x.who} data-dim={(step && step !== x.throw) || undefined}>
                       {end && <motion.line x1={ax} y1={ay} x2={end[0]} y2={end[1]} initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: FLIGHT, delay: i * GAP }} />}
                       {end && <motion.circle className="cloud" data-kind={kindOf(s)} cx={end[0]} cy={end[1]} initial={{ r: 0 }} animate={{ r: reach[kindOf(s)] / radar.o.scale }} transition={{ delay: i * GAP + FLIGHT - 0.05, type: "spring", bounce: 0.25 }} />}
-                      <circle className="who" cx={ax} cy={ay} r="17" />
+                      <circle className="who" data-spot={x.throw} cx={ax} cy={ay} r="17" />
                       <text x={ax} y={ay + 8}>{x.who}</text>
                     </g>
                   );

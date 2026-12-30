@@ -1,4 +1,4 @@
-import { useRef, type MouseEvent, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { motion, useReducedMotion, useSpring } from "motion/react";
 import type { Kind } from "./config";
 
@@ -40,25 +40,67 @@ function Throw({ f, z }: { f: Flight; z: number }) {
   );
 }
 
-type Props = { image: string; alt: string; view?: { z: number; x: number; y: number }; flat?: boolean; close?: boolean; flights: Flight[]; onClick?: (e: MouseEvent<SVGSVGElement>) => void; children: ReactNode };
+type Props = { image: string; alt: string; view?: { z: number; x: number; y: number }; flat?: boolean; close?: boolean; flights: Flight[]; onClick?: (e: MouseEvent<SVGSVGElement>) => void; onPick?: (id?: string) => void; label?: (id: string) => [name: string, note?: string]; children: ReactNode };
+
+/** Kropki pod myszą: najbliższa i te, które leżą dokładnie na niej. Mapka jest przechylona, więc liczy się to, co widać na ekranie. */
+function under(box: HTMLElement, x: number, y: number) {
+  const all = [...box.querySelectorAll<SVGElement>("[data-spot]")].map((el) => {
+    const b = el.getBoundingClientRect(), cx = b.left + b.width / 2, cy = b.top + b.height / 2;
+    return { el, id: el.dataset.spot!, cx, cy, far: Math.hypot(cx - x, cy - y) };
+  }).sort((a, b) => a.far - b.far);
+  const first = all[0];
+  return first && first.far <= 24 ? all.filter((s) => Math.hypot(s.cx - first.cx, s.cy - first.cy) <= 10) : [];
+}
 
 /** Mapka jako makieta na stole: przechyla się za myszą, a rzuty lecą nad nią łukiem. */
-export default function Board({ image, alt, view = { z: 1, x: 0, y: 0 }, flat, close, flights, onClick, children }: Props) {
+export default function Board({ image, alt, view = { z: 1, x: 0, y: 0 }, flat, close, flights, onClick, onPick, label, children }: Props) {
   const still = useReducedMotion();
   const box = useRef<HTMLDivElement>(null);
   const rx = useSpring(0, { stiffness: 90, damping: 18 }), rz = useSpring(0, { stiffness: 90, damping: 18 });
 
+  type Tip = { ids: string[]; x: number; y: number; open?: boolean };
+  const [tip, setTip] = useState<Tip>();
+  const lit = useRef<SVGElement[]>([]);
+  const light = (els: SVGElement[]) => { lit.current.forEach((el) => el.removeAttribute("data-near")); els.forEach((el) => el.setAttribute("data-near", "")); lit.current = els; };
+  const place = (e: MouseEvent, ids: string[], open?: boolean) => { const b = box.current!.getBoundingClientRect(); return { ids, open, x: e.clientX - b.left, y: e.clientY - b.top }; };
+  useEffect(() => setTip(undefined), [image, flat]);
+  useEffect(() => {
+    if (!tip?.open) return;
+    const close = (e: Event) => { if (!(e instanceof KeyboardEvent) || e.key === "Escape") setTip(undefined); };
+    const away = (e: Event) => { if (!box.current?.contains(e.target as Node)) close(e); };
+    addEventListener("keydown", close);
+    addEventListener("pointerdown", away);
+    return () => { removeEventListener("keydown", close); removeEventListener("pointerdown", away); };
+  }, [tip?.open]);
+
+  function hover(e: PointerEvent) {
+    if (!onPick || flat || tip?.open) return false;
+    const found = under(box.current!, e.clientX, e.clientY);
+    light(found.map((s) => s.el));
+    setTip(found.length ? place(e, found.map((s) => s.id)) : undefined);
+    return found.length > 0;
+  }
+  function click(e: MouseEvent) {
+    if (!onPick || flat) return;
+    const ids = under(box.current!, e.clientX, e.clientY).map((s) => s.id);
+    if (ids.length > 1) return setTip(place(e, ids, true));
+    setTip(undefined);
+    onPick(ids[0]);
+  }
+
   function lean(e: PointerEvent) {
+    // Przy kropce plansza staje, żeby nie uciekała spod myszy.
+    if (hover(e) || tip?.open) { rx.jump(rx.get()); rz.jump(rz.get()); return; }
     if (still || flat) return;
     const b = box.current!.getBoundingClientRect();
     rx.set(((e.clientY - b.top) / b.height - 0.5) * -9);
     rz.set(((e.clientX - b.left) / b.width - 0.5) * -10);
   }
-  const rest = () => { rx.set(0); rz.set(0); };
+  const rest = () => { rx.set(0); rz.set(0); if (!tip?.open) { light([]); setTip(undefined); } };
   const spring = { type: "spring", bounce: 0, duration: flat ? 0.35 : 0.9 } as const;
 
   return (
-    <div ref={box} className="board" onPointerMove={lean} onPointerLeave={rest}>
+    <div ref={box} className="board" data-aim={(tip && !tip.open) || undefined} onPointerMove={lean} onPointerLeave={rest} onClick={click}>
       <motion.div className="tilt" initial={{ rotateX: 0, scale: still ? 1 : 0.86, opacity: 0 }}
         animate={{ rotateX: flat ? 0 : close ? 50 : 36, rotateZ: flat ? 0 : close ? -10 : 0, scale: flat ? 1 : view.z > 1.05 ? 1.12 : 1.14, opacity: 1 }} transition={spring}>
         <motion.div className="tilt" style={flat ? undefined : { rotateX: rx, rotateZ: rz }}>
@@ -70,6 +112,15 @@ export default function Board({ image, alt, view = { z: 1, x: 0, y: 0 }, flat, c
           </motion.div>
         </motion.div>
       </motion.div>
+      {tip && label && (
+        <div className="spot-tip" data-open={tip.open || undefined} onClick={(e) => e.stopPropagation()}
+          style={{ left: tip.x, top: tip.y, translate: `${tip.x > box.current!.clientWidth / 2 ? "calc(-100% - 14px)" : "14px"} ${tip.y > box.current!.clientHeight / 2 ? "-100%" : "0"}` }}>
+          {tip.open ? tip.ids.map((id) => {
+            const [name, note] = label(id);
+            return <button key={id} onClick={() => { setTip(undefined); onPick?.(id); }}><b>{name}</b>{note && <small>{note}</small>}</button>;
+          }) : <><b>{label(tip.ids[0])[0]}</b>{tip.ids.length > 1 && <small>i {tip.ids.length - 1} z tego miejsca</small>}</>}
+        </div>
+      )}
     </div>
   );
 }

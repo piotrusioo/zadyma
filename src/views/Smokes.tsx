@@ -118,8 +118,7 @@ export default function Smokes({ config, setConfig, notify }: Editor) {
   }
 
   function place(e: MouseEvent<SVGSVGElement>) {
-    if (!placing) return setSelected(undefined);
-    if (!active || !overview) return;
+    if (!placing || !active || !overview) return;
     const box = e.currentTarget.getBoundingClientRect();
     const px = ((e.clientX - box.left) / box.width) * 1024, py = ((e.clientY - box.top) / box.height) * 1024;
     store(mine.map((s) => (s.id === active.id ? { ...s, land: [overview.x + px * overview.scale, overview.y - py * overview.scale] } : s)));
@@ -149,21 +148,23 @@ export default function Smokes({ config, setConfig, notify }: Editor) {
         <div className="map" data-placing={placing || undefined}>
           {mapError ? <p role="alert">{mapError}</p> : !image ? <p>Wczytuję mapkę z gry…</p> : (
             <Board image={image} alt={`Mapa ${maps.find(([m]) => m === map)?.[1]}`} view={view} flat={placing} close={!!active} onClick={place}
+              onPick={(id) => { const s = list.find((x) => x.id === id); if (!s) setSelected(undefined); else if (id !== selected) pick(s); }}
+              label={(id) => { const s = list.find((x) => x.id === id); return [s?.name ?? "", s?.throw]; }}
               flights={active?.land && overview ? [{ id: active.id, from: toMap(active.pos), to: toMap(active.land), r: reach[kind] / overview.scale, kind }] : []}>
                 {list.map((s) => {
                   const [x, y] = toMap(s.pos), yaw = (s.ang[1] * Math.PI) / 180, here = s.id === selected;
                   const end = s.land ? toMap(s.land) : [x + Math.cos(yaw) * 150, y - Math.sin(yaw) * 150];
                   return (
-                    <g key={s.id} data-here={here || undefined} onClick={(e) => { if (!placing) { e.stopPropagation(); pick(s); } }}>
+                    <g key={s.id} data-here={here || undefined}>
                       {here && <motion.line x1={x} y1={y} x2={end[0]} y2={end[1]} initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.5 }} />}
                       {here && s.land && <motion.circle className="cloud" data-kind={kind} cx={end[0]} cy={end[1]} initial={{ r: 0 }} animate={{ r: reach[kind] / (overview?.scale ?? 5) }} transition={{ delay: FLIGHT - 0.05, type: "spring", bounce: 0.25 }} />}
                       {here ? (
                         <g className="player" transform={`translate(${x} ${y}) rotate(${-s.ang[1]}) scale(${1.5 / view.z})`}>
                           <path className="sight" d="M0 0 L95 -38 A102 102 0 0 1 95 38 Z" />
-                          <circle className="spot" r="13" />
+                          <circle className="spot" r="13" data-spot={s.id} />
                           <path className="nose" d="M8 -12 L27 0 L8 12 Z" />
                         </g>
-                      ) : <circle className="spot" cx={x} cy={y} r={8 / view.z ** 0.6} />}
+                      ) : <circle className="spot" data-spot={s.id} cx={x} cy={y} r={10 / view.z ** 0.6} />}
                       {here && walk(s) && (() => {
                         const [tx, ty] = toMap(walk(s)!.to), r = 11 / view.z;
                         return <g className="two"><line x1={x} y1={y} x2={tx} y2={ty} /><circle cx={tx} cy={ty} r={r} /><text x={tx} y={ty + r * 0.45} fontSize={r * 1.4}>2</text></g>;
