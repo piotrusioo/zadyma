@@ -67,7 +67,7 @@ Każda porada mówi: co masz, co polecamy, wpływ (duży / średni / mały) i co
 - [x] 21. **Telefon jako drugi ekran.** Zakładka Mecz, „Pokaż na telefonie”. Serwer (`src-tauri/src/phone.rs`) działa tylko po włączeniu, tylko do odczytu i tylko z kluczem z kodu QR. Strona telefonu to `telefon.html` i `src/telefon.tsx`. Jeszcze niesprawdzone na prawdziwym telefonie.
 - [x] 22. **Pewne i trudne rzuty, bezpieczeństwo.** Wszystkie rzuty w ruchu zmierzone drugi raz w CS2, a trafienie liczone także w pionie. Chybione i niepewne usunięte: zostało 214 smoków, 54 od Valve oraz 112 flashy i mołotowów własnych plus 2 od Valve. Trudne mają znaczek, miejsce 1 (celowanie), miejsce 2 (rzut) z `src/trudne.json` i trzecie zdjęcie. Analiza VAC jest w `BEZPIECZENSTWO.md`.
 - [x] 23. **Mniej zakładek.** Z 14 zrobiło się 8, od najważniejszej: Granaty (Rzuty, Taktyki, Trening), Mecz (Na żywo, Dziennik), Celownik, HUD, Klawisze (Klawisze, Zakupy), FPS, Ekwipunek, Konfig (Kopie, Przegląd, Paczka).
-- [ ] 24. **Do 1.0.1.** Instanty do okna na Mirage z W + jumpthrow, prawdziwa broń w podglądzie HUD, pomiar płynności na 240 Hz.
+- [x] 24. **Do 1.0.1.** Instanty do okna na Mirage z respów 1, 2, 4 i 5: W i jumpthrow w tej samej chwili, 40 z 40 trafień w grze, także z celownikiem przesuniętym o pół stopnia. Prawdziwy AK w podglądzie HUD. Płynność 232–240 klatek na monitorze 240 Hz. Telefon działa też, gdy komputer jest na kablu i w Wi-Fi.
 - [x] 17. **GitHub.** Publiczne repozytorium `piotrusioo/zadyma`, instalator w wydaniach i aktualizacje z aplikacji.
 
 Kolejność: 10 przed 11, żeby nowe granaty od razu dodawać już sprawdzonym sposobem. 17 można zrobić w każdej chwili.

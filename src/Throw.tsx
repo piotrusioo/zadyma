@@ -10,6 +10,7 @@ export function readThrow(s: Smoke) {
     crouch: /kucnij/.test(t),
     move: /bieg|krok/.test(t) ? "Idź prosto" : /podejdź/.test(t) ? "Idź powoli prosto" : undefined,
     slow: /podejdź/.test(t),
+    together: /razem z w/.test(t),
     button: /obydwoma/.test(t) ? ("both" as const) : /prawym/.test(t) ? ("right" as const) : ("left" as const),
   };
 }
@@ -23,7 +24,7 @@ const Mouse = ({ button }: { button: "left" | "right" | "both" }) => (
 );
 
 export default function Throw({ smoke, binds }: { smoke: Smoke; binds: Values }) {
-  const { jump, crouch, move, slow, button } = readThrow(smoke);
+  const { jump, crouch, move, slow, together, button } = readThrow(smoke);
   const way = walk(smoke);
   const key = (command: string, fallback: string) =>
     keyLabel(Object.keys(binds).find((k) => binds[k] === command && isDrawn(k) && !k.startsWith("M")) ?? fallback);
@@ -32,14 +33,14 @@ export default function Throw({ smoke, binds }: { smoke: Smoke; binds: Values })
 
   return (
     <div className="throw">
-      <strong>{isHard(smoke) ? (jump ? "Trudny: jumpthrow w ruchu" : "Trudny: rzut w ruchu") : jump ? "Jumpthrow" : "Bez skoku"}</strong>
+      <strong>{isHard(smoke) ? (together ? "Trudny: W i jumpthrow naraz" : jump ? "Trudny: jumpthrow w ruchu" : "Trudny: rzut w ruchu") : jump ? "Jumpthrow" : "Bez skoku"}</strong>
       <ol>
         {way && <li><i className="place">1</i> Stań tutaj i wyceluj</li>}
         {crouch && <li><kbd>{key("+duck", "CTRL")}</kbd> Kucnij</li>}
         <li><Mouse button={button} /> Przytrzymaj {mouse}</li>
         {move && <li>{slow && <kbd>{key("+sprint", "SHIFT")}</kbd>}<kbd>{key("+forward", "W")}</kbd> {way ? `${move}, około ${way.meters} m. Nie ruszaj myszką` : "Rusz i niemal od razu:"}</li>}
         {way && <li><i className="place">2</i> Tutaj, bez zatrzymania:</li>}
-        {jump ? <li>{space} Skocz i w tej samej chwili puść mysz</li> : <li><Mouse button={button} /> Puść mysz</li>}
+        {together ? <li><kbd>{key("+forward", "W")}</kbd> i {space} naraz, i w tej samej chwili puść mysz</li> : jump ? <li>{space} Skocz i w tej samej chwili puść mysz</li> : <li><Mouse button={button} /> Puść mysz</li>}
       </ol>
     </div>
   );

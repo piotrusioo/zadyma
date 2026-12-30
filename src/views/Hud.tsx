@@ -44,6 +44,31 @@ const Health = ({ n }: Pick<Read, "n">) => (
   </g>
 );
 
+/** Trzy ujęcia AK z gry. Broń z boku i z góry wygląda inaczej, więc jedno zdjęcie nie wystarczy. */
+const guns = [
+  { src: "/bron/zwykla.webp", fov: 68, x: 1, y: 1, z: -1 },
+  { src: "/bron/lewo.webp", fov: 60, x: -2.5, y: 1, z: -1 },
+  { src: "/bron/gora.webp", fov: 60, x: 1, y: 1, z: 2 },
+];
+
+/** Broń w ręce. Liczby zmierzone na zrzutach z CS2 przy skrajnych ustawieniach. */
+function Gun({ n, left }: Pick<Read, "n"> & { left: boolean }) {
+  const x = n("viewmodel_offset_x", 1), y = n("viewmodel_offset_y", 1), z = n("viewmodel_offset_z", -1);
+  // Gra nie schodzi poniżej 60, choć przyjmuje mniejsze liczby.
+  const wide = (fov: number) => Math.tan((Math.max(60, fov) * Math.PI) / 360);
+  const g = guns[z > 0.5 ? 2 : x < 0 ? 1 : 0];
+  const dx = x - g.x, dz = z - g.z, s = (wide(g.fov) / wide(n("viewmodel_fov", 60))) * (1 - (y - g.y) * 0.05);
+  // Ujęcie kończy się na krawędzi ekranu, więc nie może się od niej odsunąć.
+  const low = (px: number) => 540 + s * (540 - 0.1 * dz * px + 82 * dz);
+  const down = Math.max(0, 1080 - Math.min(low(900), low(1920)));
+  const side = g === guns[1] ? 0 : Math.max(0, 960 - s * (960 + dx * (0.232 * 800 - 102)));
+  return (
+    <g transform={`${left ? "translate(1920 0) scale(-1 1) " : ""}translate(${960 + side} ${540 + down}) scale(${s}) translate(-960 -540) matrix(1 ${-0.1 * dz} ${0.232 * dx} 1 ${-102 * dx} ${82 * dz})`}>
+      {guns.map((o) => <image key={o.src} href={o.src} x="640" y="400" width="1280" height="680" visibility={o === g ? undefined : "hidden"} />)}
+    </g>
+  );
+}
+
 /** Cały ekran 1920x1080 w pomniejszeniu. */
 function Screen({ n, is, view, radar }: View) {
   const hud = n("hud_scaling", 1), color = tint(n), numbers = is("cl_teamcounter_playercount_instead_of_avatars", false);
@@ -51,24 +76,11 @@ function Screen({ n, is, view, radar }: View) {
   const w = Math.max(1080, 1920 * clamp(n("safezonex", 1), 0, 1)), h = 1080 * clamp(n("safezoney", 1), 0, 1);
   const left = (1920 - w) / 2, right = 1920 - left, top = (1080 - h) / 2, bottom = 1080 - top;
   const at = (x: number, y: number) => `translate(${x} ${y}) scale(${hud})`;
-  const hand = is("cl_prefer_lefthanded", false) ? -1 : 1;
-  const zoom = (72 / n("viewmodel_fov", 60)) * (1 - n("viewmodel_offset_y", 0) * 0.06);
 
   return (
     <svg className="screen" viewBox="0 0 1920 1080" role="img" aria-label="Podgląd ekranu gry z radarem, HUD-em i bronią">
       {view && <image href={view} width="1920" height="1080" />}
-      <g transform={`translate(${960 + hand * (170 + n("viewmodel_offset_x", 1) * 45)} ${660 - n("viewmodel_offset_z", -1) * 45}) scale(${hand * zoom} ${zoom}) rotate(35)`}>
-        <path d="M318 40h78c-2 60-22 118-62 166l-66-30c34-40 50-86 50-136Z" fill="#7d4a26" />
-        <path d="M470 40h50l34 116h-52Z" fill="#6b3d1f" />
-        <path d="M520-34 760-20V96L520 44Z" fill="#8a5630" />
-        <path d="M0-7H190V8H0Z" fill="#25292b" />
-        <path d="M0-11H34V12H0ZM44-44h12v38H40ZM92-26H200v14H92Z" fill="#1b1f21" />
-        <path d="M184-30 306-34V30L184 24Z" fill="#8a5630" />
-        <path d="M300-42 316-54H500L524-34V46H300Z" fill="#343b3f" />
-        <path d="M316-54H500L512-44H308ZM430-10h70v12h-70ZM300-66h34v14h-34Z" fill="#1b1f21" />
-        <path d="M196 4c30-10 78-8 96 8 10 20 6 46-10 58-26 12-62 10-82-6-14-16-16-44-4-60Z" fill="#2f4a42" />
-        <path d="M210 62 290 60 330 330H190Z" fill="#3d5a4c" />
-      </g>
+      <Gun n={n} left={is("cl_prefer_lefthanded", false)} />
       <g transform={at(left + 30, top + 36)}><Radar n={n} is={is} radar={radar} id="radar-small" /></g>
       <g transform={at(960, top + 20)} textAnchor="middle">
         <path d="M-60 0H60V52H-60Z" fill="#0009" />

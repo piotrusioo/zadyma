@@ -21,7 +21,7 @@ export const missed = new Set(missedJson as string[]);
 /** Rzuty w ruchu: miejsce, w którym gracz puszcza granat, zmierzone w CS2. */
 const hard = hardJson as unknown as Record<string, [number, number, number]>;
 /** Rzut w ruchu trzeba wyczuć, więc jest trudny. */
-export const isHard = (s: Smoke) => /bieg|krok|podejdź/i.test(s.throw);
+export const isHard = (s: Smoke) => /bieg|krok|podejdź|razem z w/i.test(s.throw);
 /** Druga pozycja rzutu w ruchu. Bez niej ruch jest tak krótki, że miejsce się nie zmienia. */
 export function walk(s: Smoke) {
   const to = hard[s.id];
