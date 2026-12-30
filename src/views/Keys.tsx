@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { gameKey } from "../buys";
 import { blow } from "../Smoke";
 import type { Editor } from "../config";
-import { actions, describe, groups, isDrawn, keyboard, keyLabel, mouse, type Group } from "../data";
+import { actions, brief, describe, groups, isDrawn, keyboard, keyLabel, mouse, type Group } from "../data";
 
 /** Części myszki widzianej z góry. */
 const parts: [key: string, path: string][] = [
@@ -49,17 +49,21 @@ export default function Keys({ config, get, set }: Editor) {
       const drawn = key && board.current?.querySelector(`[data-key="${CSS.escape(key)}"]`);
       if (!drawn) return;
       e.preventDefault();
+      drawn.setAttribute("data-down", "");
       pick(key, drawn);
     };
+    const release = () => board.current?.querySelectorAll("[data-down]").forEach((k) => k.removeAttribute("data-down"));
     addEventListener("keydown", press);
+    addEventListener("keyup", release);
+    addEventListener("blur", release);
     const first = setTimeout(() => { const w = board.current?.querySelector('[data-key="W"]'); if (w) wave(w, 0.8); }, 260);
-    return () => { removeEventListener("keydown", press); clearTimeout(first); };
+    return () => { removeEventListener("keydown", press); removeEventListener("keyup", release); removeEventListener("blur", release); clearTimeout(first); };
   }, [pick]);
   const known = actions.some(([c]) => c === command);
   const others = Object.keys(config.binds).filter((k) => !isDrawn(k) && !/^MOUSE_[XY]$/.test(k));
   const sameAction = command ? Object.keys(config.binds).filter((k) => k !== selected && get("binds", k) === command) : [];
 
-  function keyButton(key: string, label: string, width = 1) {
+  function keyButton(key: string, label: string, width = 1, wide = false) {
     const bound = get("binds", key);
     const info = bound ? describe(bound) : undefined;
     return (
@@ -75,12 +79,12 @@ export default function Keys({ config, get, set }: Editor) {
         onClick={(e) => pick(key, e.currentTarget)}
       >
         <b>{label}</b>
-        <small>{info?.name}</small>
+        <small>{bound && (wide ? info!.name : brief(bound))}</small>
       </button>
     );
   }
 
-  const side = (keys: string[]) => keys.map((k) => keyButton(k, mouse.find(([m]) => m === k)?.[1] ?? k));
+  const side = (keys: string[]) => keys.map((k) => keyButton(k, mouse.find(([m]) => m === k)?.[1] ?? k, 1, true));
 
   return (
     <>
@@ -92,7 +96,7 @@ export default function Keys({ config, get, set }: Editor) {
           ))}
         </div>
       </header>
-      <section className="edit">
+      <section className="edit" data-group={command ? describe(command).group : undefined}>
         <h3>{keyLabel(selected)}</h3>
         <select aria-label="Co robi" value={command} onChange={(e) => set("binds", { [selected]: e.target.value })}>
             <option value="">Nic</option>
@@ -104,7 +108,7 @@ export default function Keys({ config, get, set }: Editor) {
             ))}
         </select>
         <p>
-          {!known && command ? <code>{command}</code> : sameAction.length > 0 ? `To samo robi też: ${sameAction.map(keyLabel).join(", ")}.` : null}
+          {!known && command ? <code>{command}</code> : sameAction.length > 0 ? `To samo robi też: ${sameAction.map(keyLabel).join(", ")}.` : "Wciśnij klawisz u siebie albo kliknij go tutaj."}
         </p>
       </section>
       <div className="keyboard" ref={board}>
@@ -115,7 +119,9 @@ export default function Keys({ config, get, set }: Editor) {
       <section className="mouse" aria-label="Myszka">
         <div>{side(["MOUSE1", "MOUSE5", "MOUSE4"])}</div>
         <svg viewBox="0 0 300 223" aria-hidden="true">
-          <path className="body" d="M80 66a70 60 0 0 1 140 0v78a70 73 0 0 1-140 0Z" />
+          <defs><linearGradient id="shell" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#2c383b" /><stop offset="0.55" stopColor="#182124" /><stop offset="1" stopColor="#0c1214" /></linearGradient></defs>
+          <path className="body" d="M80 66a70 60 0 0 1 140 0c0 26-7 36-7 58 0 20 9 30 8 50-3 32-32 44-71 44s-68-12-71-44c-1-20 8-30 8-50 0-22-7-32-7-58Z" />
+          <path className="ridge" d="M96 186c14 16 94 16 108 0" />
           {parts.map(([k, d]) => {
             const bound = get("binds", k), group = bound ? describe(bound).group : undefined;
             return <path key={k} className="part" d={d} data-group={group} data-dim={(filter && group !== filter) || undefined} data-on={selected === k || undefined} onClick={(e) => pick(k, e.currentTarget)} />;

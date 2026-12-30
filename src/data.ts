@@ -59,6 +59,15 @@ const known = new Map(actions.map(([cmd, name, group]) => [cmd, { name, group }]
 export const describe = (command: string): { name: string; group: Group } =>
   known.get(command.trim()) ?? (buys(command) ? { name: `Kup: ${describeBuy(buys(command)!)}`, group: "inne" } : { name: command, group: "inne" });
 
+/** Krótkie nazwy na klawisze, żeby żadna nie była ucięta. */
+const short: Record<string, string> = {
+  "+forward": "Przód", "+back": "Tył", "+left": "Lewo", "+right": "Prawo", "+duck": "Kucnij", "+sprint": "Cicho", "+attack2": "Luneta", "+reload": "Reload",
+  slot1: "Główna", lastinv: "Ostatnia", invprev: "Poprzednia", invnext: "Następna", drop: "Wyrzuć", "+lookatweapon": "Obejrzyj", slot4: "Granaty", slot6: "HE",
+  "+voicerecord": "Mów", messagemode: "Czat", messagemode2: "Drużyna", player_ping: "Oznacz", "+radialradio": "Radio", radio: "Radio", "+use": "Użyj", slot12: "Zastrzyk",
+  buymenu: "Sklep", "+showscores": "Wyniki", teammenu: "Team", noclip: "Latanie", "exec konfigurator": "Zadyma", "exec konf_smok": "Rzut", "exec konf_nast": "Następny",
+};
+export const brief = (command: string) => short[command.trim()] ?? known.get(command.trim())?.name ?? (buys(command) ? "Zakup" : "Własna");
+
 type Key = [key: string, label?: string, width?: number];
 export const keyboard: Key[][] = [
   [["ESCAPE", "Esc", 1.5], ["F1"], ["F2"], ["F3"], ["F4"], ["F5"], ["F6"], ["F7"], ["F8"], ["F9"], ["F10"], ["F11"], ["F12", "F12", 1.5]],

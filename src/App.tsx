@@ -4,6 +4,7 @@ import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { api, noChanges, type Changes, type Editor, type FoundConfig, type Match as LiveMatch, type Values } from "./config";
 import Update from "./Update";
 import Smoke, { blow } from "./Smoke";
+import Start from "./Start";
 import Keys from "./views/Keys";
 import Fps from "./views/Fps";
 import Crosshair from "./views/Crosshair";
@@ -93,7 +94,7 @@ export default function App() {
     try {
       setConfig(await api.find());
       setPhase("clearing");
-      blow(innerWidth * 0.3, innerHeight * 0.75, 3);
+      blow(innerWidth * 0.5, innerHeight * 0.5, 4);
       setTimeout(() => setPhase("ready"), 1100);
     } catch (e) {
       setError(String(e));
@@ -209,20 +210,7 @@ export default function App() {
           </AnimatePresence>
         </div>
       )}
-      <AnimatePresence>
-        {phase !== "ready" && (
-          <motion.div className="start" exit={{ opacity: 0 }} transition={{ duration: 0.5 }}>
-            <motion.div className="start-text" animate={phase === "clearing" ? { opacity: 0, scale: 1.12, filter: "blur(14px)" } : { opacity: 1 }} transition={{ duration: 0.6 }}>
-              <h1><span><i>Twój CS2,</i></span> <span><i>po Twojemu</i></span></h1>
-              <p>Klawisze, celownik, HUD, FPS i smoki w jednym miejscu. Rozgarnij dym myszką.</p>
-              <button className="main" onClick={search} disabled={phase !== "start"}>
-                {phase === "start" ? "Szukaj konfigu" : "Szukam…"}
-              </button>
-              {error && <p role="alert">{error}</p>}
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <Start phase={phase} error={error} onSearch={search} />
     </MotionConfig>
   );
 }

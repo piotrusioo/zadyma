@@ -40,11 +40,12 @@ void main(){
  vec2 cover=ratio>photo?vec2(1.,photo/ratio):vec2(ratio/photo,1.);
  vec2 look=(uv-.5)*cover*.95+.5+(mouse-.5)*vec2(-.018,.012)*(1.-inside);
  vec3 town=has>.5?texture(scene,vec2(look.x,1.-look.y)).rgb:mix(vec3(.62,.40,.22),vec3(.93,.72,.44),uv.y);
- town=mix(night,town,smoothstep(.12,.55,uv.x));
- float side=smoothstep(.16,.62,uv.x+(n-.5)*.35);
+ // Kula dymu jak po granacie: stoi na placu, a po bokach widać mapę.
+ vec2 ball=(uv-vec2(.5,.52))*vec2(ratio,1.18);
+ float side=smoothstep(.74,.40,length(ball)+(n-.5)*.62);
  float open=clamp(dye.x*1.25,0.,1.);
- float body=side*smoothstep(.12,.52,n+.24)*(1.-open);
- vec3 smoke=mix(vec3(.24,.33,.35),vec3(.97,.88,.73),clamp(.52+lit*2.6+uv.y*.3+(uv.x-.5)*.3,0.,1.));
+ float body=side*smoothstep(.02,.40,n+.24)*(1.-open);
+ vec3 smoke=mix(vec3(.47,.46,.44),vec3(.93,.90,.84),clamp(.46+lit*2.4+(uv.y-.4)*.55,0.,1.));
  vec3 start=mix(town,smoke,body*.97);
  start+=vec3(1.,.72,.36)*dye.y*.22*side;
  // Wnętrze: ten sam dym, ale nocą, żeby litery były czytelne.
@@ -212,7 +213,7 @@ export default function Smoke({ inside, tint }: { inside: boolean; tint: string 
       if (last && now - last < 6.5) return;
       const dt = Math.min(0.033, last ? (now - last) / 1000 : 0.016);
       last = now;
-      // Miasteczko na starcie musi być ostre, sam dym we wnętrzu już nie.
+      // Mapa na starcie musi być ostre, sam dym we wnętrzu już nie.
       const part = goal && deep >= 1 ? 2 : 1, w = Math.ceil(el.clientWidth / part), h = Math.ceil(el.clientHeight / part);
       if (!w || !h || !sim) return;
       if (el.width !== w || el.height !== h) { el.width = w; el.height = h; }
