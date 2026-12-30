@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { api, noChanges, type Changes, type Editor, type FoundConfig, type Match as LiveMatch, type Values } from "./config";
@@ -55,7 +55,8 @@ export default function App() {
   const [practiceMap, setPracticeMap] = useState<string>();
   const live = useRef<LiveMatch>(undefined);
 
-  const shell = useRef<HTMLDivElement>(null);
+  const shell = useRef<HTMLDivElement>(null), page = useRef<HTMLElement>(null);
+  useLayoutEffect(() => { page.current?.scrollTo(0, 0); }, [view]);
   /** Skąd ma się rozejść dym przy zmianie ekranu. */
   const from = (x: number, y: number) => { shell.current?.style.setProperty("--x", `${x}px`); shell.current?.style.setProperty("--y", `${y}px`); };
   function show(v: View, el: Element) {
@@ -183,13 +184,13 @@ export default function App() {
             </div>
             <Update dirty={count > 0} />
           </nav>
-          <main key={view}>
+          <main ref={page}>
             {screens.length > 1 && (
-              <div className="sides screens" role="group" aria-label={group}>
+              <div key={`w górze: ${group}`} className="sides screens" role="group" aria-label={group}>
                 {screens.map((v) => <button key={v} aria-pressed={v === view} onClick={() => setView(v)}>{v}</button>)}
               </div>
             )}
-            <Current key={`${view}-${editor.config.account.id}`} {...editor} />
+            <div className="page" key={view}><Current key={`${view}-${editor.config.account.id}`} {...editor} /></div>
           </main>
           <AnimatePresence>
             {(count > 0 || note) && (

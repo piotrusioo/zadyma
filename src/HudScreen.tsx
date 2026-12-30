@@ -126,39 +126,44 @@ async function paint(c: CanvasRenderingContext2D, look: HudLook, current: () => 
   if (look.fps) lay(c, { im: fps, w: 285, h: 40 }, W - 290 * s, 12 * s, s);
 }
 
-/** Podgląd złożony z prawdziwych zrzutów CS2 w 1920x1080, a pod nim radar i zdrowie w skali 1:1. */
-export default function HudScreen({ look, onFail }: { look: HudLook; onFail: () => void }) {
-  const big = useRef<HTMLCanvasElement>(null), map = useRef<HTMLCanvasElement>(null), health = useRef<HTMLCanvasElement>(null);
+/** Na co patrzy kamera podglądu. */
+export type Focus = "all" | "radar" | "gun" | "top" | "corner" | "list";
+/** Środek kadru w pikselach ekranu i zbliżenie. */
+function frame(focus: Focus, { scale: s, radar, safeX, safeY, gun }: HudLook): [number, number, number] {
+  const left = (W - Math.max(H, W * clamp(safeX, 0, 1))) / 2, up = (H * (1 - clamp(safeY, 0, 1))) / 2, d = 300 * s * radar.scale;
+  switch (focus) {
+    case "radar": return [left + d / 2, up + d / 2 + 14, H / (d + 80)];
+    case "gun": return [W * (gun.left ? 0.32 : 0.68), H * 0.76, 1.55];
+    case "top": return [W / 2, up + 60, 2.4];
+    case "corner": return [W, 0, 3.4];
+    case "list": return [W - left - 120 * s, H - up - 200 * s, 2.3];
+    default: return [W / 2, H / 2, 1];
+  }
+}
+
+/** Podgląd złożony z prawdziwych zrzutów CS2 w 1920x1080. Kamera podjeżdża do tego, co się zmienia, a klik powiększa całość. */
+export default function HudScreen({ look, focus, onFail }: { look: HudLook; focus: Focus; onFail: () => void }) {
+  const big = useRef<HTMLCanvasElement>(null), full = useRef<HTMLCanvasElement>(null), dialog = useRef<HTMLDialogElement>(null);
   const turn = useRef(0), key = JSON.stringify(look);
   useEffect(() => {
     const mine = ++turn.current;
-    const frame = requestAnimationFrame(() => {
+    const wait = requestAnimationFrame(() => {
       const c = big.current!.getContext("2d", { willReadFrequently: true })!;
-      paint(c, look, () => mine === turn.current).then(() => {
-        if (mine !== turn.current) return;
-        const left = (W - Math.max(H, W * clamp(look.safeX, 0, 1))) / 2, up = (H * (1 - clamp(look.safeY, 0, 1))) / 2;
-        const copy = (to: HTMLCanvasElement, x: number, y: number, w: number, h: number) => {
-          to.width = Math.round(w); to.height = Math.round(h);
-          to.getContext("2d")!.drawImage(c.canvas, x, y, w, h, 0, 0, to.width, to.height);
-        };
-        const d = 300 * look.scale * look.radar.scale;
-        copy(map.current!, left, up, d, d);
-        copy(health.current!, W / 2 - 370 * look.scale, H - up - 85 * look.scale, 190 * look.scale, 80 * look.scale);
-        big.current!.dataset.ready = key;
-      }).catch(onFail);
+      paint(c, look, () => mine === turn.current).then(() => { if (mine === turn.current) big.current!.dataset.ready = key; }).catch(onFail);
     });
-    return () => cancelAnimationFrame(frame);
+    return () => cancelAnimationFrame(wait);
   }, [key]);
+  const [x, y, z] = frame(focus, look), slide = (at: number, size: number) => `${clamp(50 - (at / size) * z * 100, 100 - 100 * z, 0)}%`;
+  function open() {
+    full.current!.getContext("2d")!.drawImage(big.current!, 0, 0);
+    dialog.current!.showModal();
+  }
   return (
     <>
-      <canvas ref={big} className="screen" width={W} height={H} role="img" aria-label="Ekran z CS2 z radarem, HUD-em i bronią przy Twoich ustawieniach" />
-      <div className="real">
-        <canvas ref={map} className="screen" aria-hidden="true" />
-        <div>
-          <canvas ref={health} className="screen" aria-hidden="true" />
-          <p className="hint">Prawdziwa wielkość na monitorze 1080p.</p>
-        </div>
-      </div>
+      <button className="stage-view" onClick={open} aria-label="Powiększ podgląd">
+        <canvas ref={big} className="screen" width={W} height={H} style={{ transform: `translate(${slide(x, W)}, ${slide(y, H)}) scale(${z})` }} role="img" aria-label="Ekran z CS2 z radarem, HUD-em i bronią przy Twoich ustawieniach" />
+      </button>
+      <dialog ref={dialog} className="full-hud" onClick={() => dialog.current!.close()} aria-label="Podgląd HUD-u"><canvas ref={full} width={W} height={H} /></dialog>
     </>
   );
 }

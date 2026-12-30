@@ -5,6 +5,7 @@ import { maps } from "../data";
 import PhonePanel from "../PhonePanel";
 import Photos from "../Photos";
 import RoundNow from "../RoundNow";
+import Sweep from "../Sweep";
 import { adviceFor, fitting } from "../round";
 import { Toggle } from "../controls";
 import { fullName, isHard, sideOf, useSmokes, useTraining } from "../training";
@@ -63,9 +64,12 @@ export default function Match({ config, setConfig, notify, match }: Editor) {
       <RoundNow advice={advice} />
       {easy.length > 0 && <p className="hint">Nie masz gwiazdek na te granaty, więc pokazuję łatwe rzuty.</p>}
       {training && smokes.length === 0 && (
+        <div className="waiting">
+        <Sweep map={map} smokes={all.filter(here)} />
         <p className="lead-text">
           {starred.some(here) ? "Na te granaty nie mam tu łatwych rzutów." : starred.length ? `Masz gwiazdki na mapie ${mapName}, ale tylko po drugiej stronie.` : `Nie masz jeszcze gwiazdek na mapie ${mapName}.`}{!starred.some(here) && " Dodasz je w zakładce Granaty."}
         </p>
+        </div>
       )}
       <ul className="match" data-few={smokes.length < 3 || undefined}>
         {smokes.map((s) => (

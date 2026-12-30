@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+import { blow } from "../Smoke";
 import type { Editor } from "../config";
 import { rules, type Rule } from "../data";
 
@@ -12,9 +14,12 @@ export default function Fps({ config, get, set }: Editor) {
       <header>
         <h2>{improvable.length ? `${improvable.length} ${improvable.length === 1 ? "rzecz" : "rzeczy"} do poprawy` : "Tu już nic nie zabiera FPS"}</h2>
         {improvable.length > 0 && (
-          <button className="main" onClick={() => improvable.forEach((r) => set(r.kind, { [r.key]: r.best }))}>Ustaw polecane</button>
+          <button className="main" onClick={(e) => { blow(e.clientX, e.clientY, 2.5); improvable.forEach((r) => set(r.kind, { [r.key]: r.best })); }}>Ustaw polecane</button>
         )}
       </header>
+      <ol className="meter" aria-hidden="true">
+        {order.map((r, i) => <li key={r.key} data-on={value(r) === r.best || undefined} data-impact={r.impact} style={{ "--i": i } as CSSProperties} />)}
+      </ol>
       {config.gameRunning && <p className="hint">CS2 jest włączone. Zamknij grę przed zapisaniem grafiki.</p>}
       <ul className="rules">
         {order.map((r) => {

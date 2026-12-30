@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api, type Editor, type Values } from "../config";
 import { colors, crosshairStyles, maps, presets, pros, views } from "../data";
+import Range from "../Range";
 import { Slider, Toggle, on, useGameImage } from "../controls";
 
 /** Celownik jak na ekranie 1080p. `zoom` to ile pikseli aplikacji ma jeden piksel gry. */
@@ -59,15 +60,15 @@ export default function Crosshair({ config, get, set, notify }: Editor) {
         <h2>Celownik</h2>
         <button className="quiet" onClick={copy}>Kopiuj dla znajomego</button>
       </header>
-      <div className="scene" role="img" aria-label={`Podgląd celownika na mapie ${maps.find(([m]) => m === map)?.[1]}`} style={{ backgroundImage: view && `url(${view})` }}>
+      <Range view={view} label={`Podgląd celownika na mapie ${maps.find(([m]) => m === map)?.[1]}`} speed={n("sensitivity", 1.25) * n("m_yaw", 0.022)}
+        lens={<Cross get={(k) => get("convars", k)} size={170} zoom={5} />}>
         <Cross get={(k) => get("convars", k)} size={200} zoom={1} />
-        <div className="lens" style={{ backgroundImage: view && `url(${view})` }}><Cross get={(k) => get("convars", k)} size={170} zoom={5} /></div>
-      </div>
+      </Range>
       <div className="scene-bar">
         <div className="chips" role="group" aria-label="Mapa w tle">
           {maps.map(([m, name]) => <button key={m} aria-pressed={map === m} onClick={() => setMap(m)}>{name}</button>)}
         </div>
-        <span className="hint">Rozmiar jak na ekranie 1080p, w lupie 5 razy większy</span>
+        <span className="hint">Rozmiar jak na ekranie 1080p. Strzelasz ze swoją czułością z CS2: {String(n("sensitivity", 1.25)).replace(".", ",")}.</span>
       </div>
       <div className="crosshair">
         <div>
