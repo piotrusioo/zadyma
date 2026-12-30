@@ -22,7 +22,7 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; overflow: hidden; }
-h1, h2, .brand, .key b { font-family: "Sofia Sans Extra Condensed Variable", "Arial Narrow", sans-serif; }
+h1, h2, .brand, nav > button, .sides button, .key b { font-family: "Sofia Sans Extra Condensed Variable", "Arial Narrow", sans-serif; }
 h1, h2, h3, p, ul { margin: 0; padding: 0; }
 ul { list-style: none; }
 h2 { font-size: 44px; line-height: 1; font-weight: 750; }
@@ -79,8 +79,9 @@ label select, label input, label textarea { color: var(--plaster); }
 .shell[data-opening] { --y: 78vh; --at-x: 20vw; animation: unveil 1.3s 0.1s cubic-bezier(0.4, 0, 0.2, 1) backwards; }
 .shell[data-opening] .page { animation: none; }
 nav { overflow: hidden auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 2px; padding: 26px 14px 18px; background: linear-gradient(90deg, rgb(8 22 26 / 0.78), rgb(8 22 26 / 0.08)); }
-.brand { display: flex; align-items: center; gap: 9px; padding: 0 8px 22px; font-size: 26px; font-weight: 750; color: var(--amber); }
-nav > button { transition: color 0.2s; position: relative; padding: 9px 12px; text-align: left; font-weight: 600; color: var(--dust); }
+.brand { display: flex; align-items: center; gap: 9px; padding: 0 8px 22px; font-size: 34px; line-height: 1; font-weight: 850; color: var(--amber); }
+nav > button { transition: color 0.2s, font-weight 0.3s var(--out); position: relative; padding: 7px 12px 8px; text-align: left; font-size: 29px; line-height: 1; font-weight: 600; letter-spacing: 0.005em; color: var(--dust); }
+nav > button[aria-current] { font-weight: 850; }
 nav > button:hover, nav > button[aria-current] { color: var(--plaster); }
 nav > button span:last-child { position: relative; display: inline-block; transition: translate 0.35s var(--out); }
 nav > button:is(:hover, [aria-current]) span:last-child { translate: 5px 0; }
@@ -337,7 +338,7 @@ textarea { resize: vertical; }
 /* Mecz */
 .sides { display: flex; gap: 4px; padding: 3px; border-radius: 10px; background: rgb(6 18 21 / 0.5); box-shadow: var(--edge); }
 .sides button { transition: background 0.25s, color 0.25s; }
-.sides button { min-width: 48px; padding: 5px 12px; border-radius: 6px; font-weight: 700; color: var(--dust); }
+.sides button { min-width: 48px; padding: 5px 13px 6px; border-radius: 6px; font-size: 22px; line-height: 1.1; font-weight: 700; color: var(--dust); }
 .sides button[aria-pressed="true"] { color: var(--night); background: var(--plaster); }
 /* Podświetlenie przejeżdża na wybraną opcję. */
 @supports (anchor-scope: --on) {
@@ -436,7 +437,7 @@ h4 { margin: 0; font-size: 16px; font-weight: 600; color: var(--dust); }
 .share code { overflow-wrap: anywhere; }
 
 nav { overflow-y: auto; scrollbar-width: none; }
-@media (max-height: 760px) { nav > button { padding-block: 7px; } nav { padding-block: 18px 12px; } .brand { padding-bottom: 12px; } }
+@media (max-height: 760px) { nav > button { padding-block: 5px 6px; font-size: 27px; } nav { padding-block: 18px 12px; } .brand { padding-bottom: 12px; } }
 
 /* Ekwipunek */
 .worth { display: flex; flex-wrap: wrap; gap: 6px 24px; align-items: end; margin-bottom: 22px; }
