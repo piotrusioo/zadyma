@@ -6,9 +6,9 @@ function Photo({ src, title, aim }: { src: string; title: string; aim?: boolean 
   const [missing, setMissing] = useState(false);
   const big = useRef<HTMLDialogElement>(null);
   if (missing) return null;
-  // Kółko pokazuje środek ekranu, bo sam celownik jest na zdjęciu ledwo widoczny.
+  // Celownik z gry ma na zdjęciu kilka pikseli, więc lupa powiększa to, co jest w kółku.
   const image = (alt: string) => (
-    <span className="shot" data-aim={aim || undefined}><img src={src} alt={alt} width={960} height={768} onError={() => setMissing(true)} /></span>
+    <span className="shot" data-aim={aim || undefined}><img src={src} alt={alt} width={960} height={768} onError={() => setMissing(true)} />{aim && <i className="loupe" style={{ backgroundImage: `url("${src}")` }} />}</span>
   );
   return (
     <figure>

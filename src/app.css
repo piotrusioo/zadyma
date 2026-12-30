@@ -242,8 +242,8 @@ input[type="range"], input[type="checkbox"] { accent-color: var(--amber); }
 .board { position: absolute; inset: 0; container-type: inline-size; perspective: 1100px; }
 .tilt { position: absolute; inset: 0; transform-style: preserve-3d; }
 .zoom { position: absolute; inset: 0; transform-origin: 0 0; transform-style: preserve-3d; }
-.map img, .map .zoom > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.map img { pointer-events: none; }
+.map img, .map .crisp, .map .zoom > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.map img, .crisp { pointer-events: none; }
 .throw3d { position: absolute; inset: 0; pointer-events: none; transform-style: preserve-3d; transition: opacity 0.25s; }
 .throw3d[data-dim] { display: none; }
 .arc { position: absolute; overflow: visible; transform-origin: 0 100%; }
@@ -299,7 +299,13 @@ dialog[open] { opacity: 1; transform: none; }
 @starting-style { dialog[open] { opacity: 0; transform: scale(0.86); } }
 .shot { position: relative; display: block; }
 .shot img { display: block; width: 100%; height: auto; border-radius: 6px; }
-.shot[data-aim]::after { content: ""; position: absolute; left: 50%; top: 50%; width: 9%; aspect-ratio: 1; translate: -50% -50%; border: 2px solid var(--amber); border-radius: 50%; box-shadow: 0 0 0 1px var(--night), inset 0 0 0 1px var(--night); }
+.shot[data-aim]::after { content: ""; position: absolute; left: 50%; top: 50%; width: 8.34%; aspect-ratio: 1; translate: -50% -50%; border: 2px solid var(--amber); border-radius: 50%; box-shadow: 0 0 0 1px var(--night), inset 0 0 0 1px var(--night); }
+/* Lupa: 1/12 szerokości zdjęcia, środek dokładnie tam, gdzie celownik. */
+.loupe { position: absolute; left: 3%; bottom: 4%; width: 44%; aspect-ratio: 1; border: 2px solid var(--amber); border-radius: 50%; background: 50% 50% / 1200% auto no-repeat; box-shadow: 0 0 0 1px var(--night), 0 6px 22px #000a; }
+.loupe::before, .loupe::after { content: ""; position: absolute; inset: 0; margin: auto; background: linear-gradient(90deg, #ff2d2d 38%, transparent 0 62%, #ff2d2d 0); filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000); }
+.loupe::before { width: 62%; height: 2px; }
+.loupe::after { width: 62%; height: 2px; rotate: 90deg; }
+dialog .loupe { width: 32%; }
 dialog .shot { width: min(94vw, 115vh); }
 dialog::backdrop { background: #061013c9; backdrop-filter: blur(10px); }
 .pick { width: 100%; padding: 6px 10px; text-align: left; }

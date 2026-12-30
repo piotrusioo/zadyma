@@ -75,6 +75,8 @@ Każda porada mówi: co masz, co polecamy, wpływ (duży / średni / mały) i co
 - [x] 28. **Mocniejszy wygląd.** Kamera w podglądzie HUD-u podjeżdża do zmienianej rzeczy, strzelnica w Celowniku z czułością z CS2 i rekordem, radar z wiązką w pustym Meczu, pasek postępu w FPS, podświetlenie przełączników przejeżdża między opcjami. Zmierzone: 237 do 240 klatek na sekundę.
 - [x] 29. **Start i Klawisze od nowa.** Start to widok z gry: Mirage, dym do rozgarnięcia myszą i AK, które strzela po kliknięciu. Klawiatura ma ciemne nasadki podświetlone kolorem grupy i krótkie nazwy, z których żadna nie jest ucięta. Klawisz schodzi w dół, gdy wciskasz go u siebie.
 - [x] 30. **Klik w kropkę na mapie.** Kliknięcie w kropkę lub obok niej otwiera ten granat. Po najechaniu widać nazwę, a gdy z jednego miejsca leci kilka granatów, pojawia się lista do wyboru. Działa też w Taktykach.
+- [x] 31. **Ostra mapa po przybliżeniu.** Karta graficzna powiększa mapkę z gry i wyostrza krawędzie, a łuk rzutu jest gładki.
+- [x] 32. **Lupa na zdjęciach celowania.** W rogu zdjęcia widać powiększony środek ekranu z dokładnym punktem celowania.
 
 Kolejność: 10 przed 11, żeby nowe granaty od razu dodawać już sprawdzonym sposobem. 17 można zrobić w każdej chwili.
 
