@@ -1,4 +1,5 @@
 mod cfg;
+mod friends;
 mod gsi;
 mod guides;
 mod journal;
@@ -173,6 +174,16 @@ fn inventory_worth(app: AppHandle, account_id: String, force: bool) -> Res<worth
 }
 
 #[tauri::command(async)]
+fn friends_ranking(app: AppHandle, account_id: String, start: bool) -> Res<friends::Ranking> {
+    friends::ranking(&data_dir(&app)?, &account_id, start)
+}
+
+#[tauri::command(async)]
+fn friend_items(app: AppHandle, account_id: String, id: String) -> Res<Vec<worth::Item>> {
+    friends::items(&data_dir(&app)?, &account_id, &id)
+}
+
+#[tauri::command(async)]
 fn phone_state() -> phone::State {
     phone::state()
 }
@@ -233,7 +244,7 @@ pub fn run() {
             find_config, save_changes, list_backups, restore_backup, map_radar, map_view, map_overview, official_smokes,
             list_smokes, save_smokes, load_smoke, enable_map_detection, round_hints, train, end_training, load_training, save_training,
             review_config, disable_lines, list_games, delete_game,
-            list_tactics, save_tactics, write_pack, read_pack, inventory_worth, phone_state, phone_switch,
+            list_tactics, save_tactics, write_pack, read_pack, inventory_worth, friends_ranking, friend_items, phone_state, phone_switch,
             check_update, install_update
         ])
         .run(tauri::generate_context!())

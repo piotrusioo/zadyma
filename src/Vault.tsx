@@ -60,7 +60,7 @@ export function Showcase({ row }: { row: Row }) {
       <div className="plate" key={`${row.name}-`}>
         {kind && <span>{kind}</span>}
         <h3>{title}</h3>
-        <p><b>{cost(row)}</b>{row.count > 1 && ` za sztukę, masz ${row.count}`}{wear && <small>{wear}</small>}</p>
+        <p><b>{cost(row)}</b>{row.count > 1 && ` za sztukę, ${row.count} szt.`}{wear && <small>{wear}</small>}</p>
       </div>
     </div>
   );

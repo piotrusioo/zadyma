@@ -17,12 +17,13 @@ import Practice from "./views/Practice";
 import Review from "./views/Review";
 import Journal from "./views/Journal";
 import Worth from "./views/Worth";
+import Friends from "./views/Friends";
 import Backups from "./views/Backups";
 import "@fontsource-variable/sofia-sans";
 import "@fontsource-variable/sofia-sans-extra-condensed";
 import "./app.css";
 
-const views = { Rzuty: Smokes, Taktyki: Tactics, Trening: Practice, "Na żywo": Match, Dziennik: Journal, Celownik: Crosshair, HUD: Hud, Klawisze: Keys, Zakupy: Buys, FPS: Fps, Ekwipunek: Worth, Kopie: Backups, Przegląd: Review, Paczka: Share };
+const views = { Rzuty: Smokes, Taktyki: Tactics, Trening: Practice, "Na żywo": Match, Dziennik: Journal, Celownik: Crosshair, HUD: Hud, Klawisze: Keys, Zakupy: Buys, FPS: Fps, Ekwipunek: Worth, Znajomi: Friends, Kopie: Backups, Przegląd: Review, Paczka: Share };
 type View = keyof typeof views;
 /** Menu od najważniejszego. Zakładka z kilkoma ekranami pokazuje je u góry. */
 const menu: [string, View[]][] = [
@@ -32,7 +33,7 @@ const menu: [string, View[]][] = [
   ["HUD", ["HUD"]],
   ["Klawisze", ["Klawisze", "Zakupy"]],
   ["FPS", ["FPS"]],
-  ["Ekwipunek", ["Ekwipunek"]],
+  ["Ekwipunek", ["Ekwipunek", "Znajomi"]],
   ["Konfig", ["Kopie", "Przegląd", "Paczka"]],
 ];
 /** Kolor światła w tle zmienia się razem z zakładką. */

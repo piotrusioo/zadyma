@@ -95,6 +95,9 @@ export type Worth = {
   /** Zapisana wartość: numer dnia od 1970 roku i złotówki. */
   days: [number, number][];
 };
+type Priced = Worth["places"][number]["items"][number];
+export type Friend = { id: string; name: string; avatar: string | null; when: number | null; private: boolean; value: number; count: number; best: Priced | null };
+export type Ranking = { friends: Friend[]; work: { left: number; seconds: number; resting: boolean } | null };
 export type UpdateStatus = { current: string; newer: { version: string; notes: string } | null };
 /** Każda sieć komputera ma swój adres. Telefon widzi tylko tę, w której sam jest. */
 export type Phone = { on: boolean; links: { url: string; wifi: boolean }[]; connected: boolean };
@@ -125,6 +128,8 @@ export const api = {
   writePack: (pack: Pack) => invoke<string>("write_pack", { pack }),
   readPack: (text: string) => invoke<Pack>("read_pack", { text }),
   worth: (accountId: string, force: boolean) => invoke<Worth>("inventory_worth", { accountId, force }),
+  friends: (accountId: string, start: boolean) => invoke<Ranking>("friends_ranking", { accountId, start }),
+  friendItems: (accountId: string, id: string) => invoke<Priced[]>("friend_items", { accountId, id }),
   checkUpdate: () => invoke<UpdateStatus>("check_update"),
   installUpdate: () => invoke<void>("install_update"),
   phone: () => invoke<Phone>("phone_state"),

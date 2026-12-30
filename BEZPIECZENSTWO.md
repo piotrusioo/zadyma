@@ -33,6 +33,10 @@ W gotowym `zadyma.exe` nie ma nazw `OpenProcess`, `ReadProcessMemory`, `WritePro
 
 Samo okno wyświetla Microsoft Edge WebView2, osobny program wbudowany w Windows.
 
+## Ranking znajomych
+
+Nie ma nic wspólnego z grą. Aplikacja czyta z pliku Steama na tym komputerze tylko nazwy, numery i obrazki znajomych, niczego w nim nie zmienia. Potem pyta stronę Steam o ich publiczne ekwipunki, tak jak robi to przeglądarka, bez logowania i bez Twojego konta. Wyniki zostają na komputerze.
+
 ## Podpowiedzi na rundę
 
 Od następnej wersji po 1.0.1 można włączyć podpowiedzi w zakładce Mecz. Na początku są wyłączone.

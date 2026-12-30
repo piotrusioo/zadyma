@@ -18,7 +18,7 @@ Działa na Windows 10 i 11.
 - **Trening:** klawisz przenosi do kolejnych rzutów na własnym serwerze.
 - **Mecz:** pokazuje Twoje granaty na mapę, którą grasz, także na telefonie w tej samej sieci. Może też podpowiadać, na co Cię stać i co rzucić z tego, co masz.
 - **Ustawienia:** klawisze, zakupy, celownik, HUD i FPS. Przed zmianą robi kopię.
-- **Ekwipunek:** wartość skinów w złotówkach.
+- **Ekwipunek:** wartość skinów w złotówkach i ranking znajomych ze Steama, od najbogatszego. Kliknij osobę, żeby obejrzeć jej skiny.
 
 ## Czy to bezpieczne?
 

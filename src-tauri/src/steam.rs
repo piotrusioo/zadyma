@@ -95,6 +95,42 @@ fn persona_name(login_users: &[kv::Entry], account_id: &str) -> Option<String> {
         .map(|e| e.value.clone())
 }
 
+pub struct Person {
+    pub id: String,
+    pub name: String,
+    /// Skrót obrazka na serwerze Steama.
+    pub avatar: Option<String>,
+}
+
+/// Znajomi, których Steam zapisał na tym komputerze. Z pliku bierzemy tylko nazwy i obrazki.
+pub fn friends(account_id: &str) -> Result<Vec<Person>, String> {
+    if account_id.is_empty() || !account_id.chars().all(|c| c.is_ascii_digit()) {
+        return Err("Nie znam numeru tego konta Steam.".into());
+    }
+    let steam = steam_root().ok_or("Nie znalazłem Steama na tym komputerze.")?;
+    let found = people(&kv::entries(&read(&steam.join("userdata").join(account_id).join("config/localconfig.vdf"))), account_id);
+    if found.is_empty() { Err("Steam nie zapisał na tym komputerze listy znajomych. Zaloguj się w Steamie i spróbuj ponownie.".into()) } else { Ok(found) }
+}
+
+fn people(entries: &[kv::Entry], me: &str) -> Vec<Person> {
+    let mut all: BTreeMap<u32, BTreeMap<&str, &str>> = BTreeMap::new();
+    for e in entries {
+        // Dłuższe numery to grupy.
+        if let [_, block, id] = e.path.as_slice()
+            && block == "friends" && id != me && let Ok(id) = id.parse()
+        {
+            all.entry(id).or_default().insert(&e.key, &e.value);
+        }
+    }
+    all.into_iter()
+        .filter(|(_, p)| !p.contains_key("tag"))
+        .filter_map(|(id, p)| {
+            let avatar = p.get("avatar").filter(|a| a.len() == 40 && a.chars().all(|c| c.is_ascii_hexdigit()) && a.chars().any(|c| c != '0'));
+            Some(Person { id: id.to_string(), name: p.get("name").filter(|n| !n.trim().is_empty())?.to_string(), avatar: avatar.map(|a| a.to_string()) })
+        })
+        .collect()
+}
+
 /// Konta, które mają konfig CS2, od ostatnio używanego.
 fn accounts(steam: &Path) -> Vec<Account> {
     let logins = kv::entries(&read(&steam.join("config/loginusers.vdf")));
@@ -229,6 +265,15 @@ mod tests {
     }
 
     /// Kod aplikacji nie może otwierać innych procesów ani wysyłać klawiszy.
+    #[test]
+    fn reads_people_without_groups_and_me() {
+        let hash = "a".repeat(40);
+        let e = kv::entries(&format!(r#""UserLocalConfigStore" {{ "friends" {{ "7" {{ "name" "Ja" }} "8" {{ "name" "Ala" "avatar" "{hash}" "NameHistory" {{ "0" "Stara" }} }} "9" {{ "name" "Ola" "avatar" "../x" }} "103582791429521412" {{ "name" "Grupa" }} "10" {{ "name" "Klan" "tag" "K" }} "PersonaName" "Ja" }} "inne" {{ "11" {{ "name" "x" }} }} }}"#));
+        let p: Vec<_> = people(&e, "7").into_iter().map(|p| (p.id, p.name, p.avatar)).collect();
+        assert_eq!(p, [("8".into(), "Ala".into(), Some(hash)), ("9".into(), "Ola".into(), None)]);
+        assert!(friends("../7").is_err());
+    }
+
     #[test]
     fn never_touches_other_processes() {
         for file in std::fs::read_dir("src").unwrap() {

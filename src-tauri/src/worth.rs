@@ -19,16 +19,16 @@ const PRICES_FRESH: u64 = 6 * 3600;
 /// Steam szybko blokuje zbyt częste pytania.
 const ITEMS_FRESH: Duration = Duration::from_secs(300);
 
-type Counts = BTreeMap<String, u32>;
+pub type Counts = BTreeMap<String, u32>;
 /// Obraz na serwerze Steama i kolor rzadkości.
-type Looks = BTreeMap<String, (String, String)>;
+pub type Looks = BTreeMap<String, (String, String)>;
 static LAST: Mutex<Option<(String, Instant, Counts, Looks)>> = Mutex::new(None);
 /// Najnowsza cena, a potem średnie z 7, 30 i 90 dni.
 const SPANS: [&str; 4] = ["last_24h", "last_7d", "last_30d", "last_90d"];
 
 /// Cennik w dolarach razem z kursem, zapisany na dysku.
 #[derive(Serialize, Deserialize)]
-struct Prices {
+pub struct Prices {
     when: u64,
     rate: f64,
     usd: HashMap<String, [f64; 4]>,
@@ -62,13 +62,19 @@ struct Unit {
 #[derive(Serialize)]
 pub struct Item {
     name: String,
-    count: u32,
+    pub count: u32,
     /// Cena sztuki w złotych.
-    price: Option<f64>,
+    pub price: Option<f64>,
     /// Średnie z 90, 30 i 7 dni, też w złotych.
     past: Option<[f64; 3]>,
     icon: Option<String>,
     color: Option<String>,
+}
+
+impl Item {
+    pub fn total(&self) -> f64 {
+        self.price.unwrap_or(0.0) * f64::from(self.count)
+    }
 }
 
 #[derive(Serialize)]
@@ -92,7 +98,7 @@ pub struct Worth {
     days: Vec<(u64, f64)>,
 }
 
-fn now() -> u64 {
+pub fn now() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())
 }
 
@@ -116,6 +122,12 @@ pub fn get(url: &str) -> Result<Value, u16> {
     #[cfg(debug_assertions)]
     if let Some(dir) = std::env::var_os("KONF_SIEC") {
         let file = if url.starts_with("https://api.github.com/") { "wydanie.json" } else if url == PRICES { "ceny.json" } else if url == RATE { "kurs.json" } else { "ekwipunek.json" };
+        // Ekwipunek konkretnej osoby może mieć własny plik. Sama liczba w pliku to kod odmowy.
+        let own = url.split("/inventory/").nth(1).and_then(|u| u.split('/').next()).map(|id| Path::new(&dir).join(format!("{id}.json"))).filter(|f| f.is_file());
+        if let Some(text) = own.and_then(|f| fs::read(f).ok()) {
+            let v: Value = serde_json::from_slice(&text).map_err(|_| 0u16)?;
+            return v.as_u64().map_or(Ok(v), |code| Err(code as u16));
+        }
         let text = fs::read(Path::new(&dir).join(file)).map_err(|_| 0u16)?;
         return serde_json::from_slice(&text).map_err(|_| 403);
     }
@@ -146,7 +158,7 @@ fn usd(prices: Value) -> HashMap<String, [f64; 4]> {
         .collect()
 }
 
-fn prices(dir: &Path) -> Result<Prices, String> {
+pub fn prices(dir: &Path) -> Result<Prices, String> {
     let file = dir.join("ceny.json");
     let old = fs::read(&file).ok().and_then(|t| serde_json::from_slice::<Prices>(&t).ok());
     if let Some(p) = &old
@@ -198,18 +210,22 @@ fn count(page: &Value, counts: &mut Counts) {
     }
 }
 
-fn from_steam(account: &str) -> Result<(Counts, Looks), String> {
-    let id = account.parse::<u64>().map_err(|_| "Nie znam numeru tego konta Steam.")? + STEAM_ID_BASE;
+/// `pause` rozdziela kolejne strony dużego ekwipunku. Err to kod odpowiedzi Steama.
+pub fn from_steam(account: &str, pause: impl Fn()) -> Result<(Counts, Looks), u16> {
+    let id = account.parse::<u64>().map_err(|_| 0u16)? + STEAM_ID_BASE;
     let (mut counts, mut seen, mut start) = (Counts::new(), Looks::new(), String::new());
     // Zapas na 20 tysięcy rzeczy, żeby zła odpowiedź nie zapętliła aplikacji.
-    for _ in 0..10 {
-        let page = get(&format!("https://steamcommunity.com/inventory/{id}/730/2?l=english&count=2000{start}")).map_err(|code| match code {
-            401 | 403 => "Twój ekwipunek jest prywatny. W Steamie otwórz Edytuj profil, Ustawienia prywatności i ustaw Ekwipunek jako publiczny.",
-            429 => "Steam prosi o przerwę. Spróbuj za kilka minut.",
-            _ => "Nie mogę pobrać ekwipunku ze Steama. Spróbuj za chwilę.",
-        })?;
+    for n in 0..10 {
+        if n > 0 {
+            pause();
+        }
+        let page = get(&format!("https://steamcommunity.com/inventory/{id}/730/2?l=english&count=2000{start}"))?;
+        // Kto nie ma nic w CS2, dostaje pustą odpowiedź.
+        if page.is_null() {
+            break;
+        }
         if page["success"].as_i64() != Some(1) {
-            return Err("Nie mogę pobrać ekwipunku ze Steama. Spróbuj za chwilę.".into());
+            return Err(0);
         }
         count(&page, &mut counts);
         looks(&page, &mut seen);
@@ -221,15 +237,27 @@ fn from_steam(account: &str) -> Result<(Counts, Looks), String> {
     Ok((counts, seen))
 }
 
-fn place(name: Option<String>, date: Option<String>, counts: Counts, looks: &Looks, prices: &Prices) -> Place {
-    let items = counts.into_iter()
+pub fn priced(counts: Counts, looks: &Looks, prices: &Prices) -> Vec<Item> {
+    counts.into_iter()
         .map(|(name, count)| {
             let known = prices.usd.get(&name).map(|p| p.map(|v| v * prices.rate));
             let (icon, color) = looks.get(&name).filter(|(i, c)| safe_look(i, c)).cloned().unzip();
             Item { price: known.map(|p| p[0]), past: known.map(|[_, week, month, quarter]| [quarter, month, week]), icon, color, name, count }
         })
-        .collect();
-    Place { name, date, items }
+        .collect()
+}
+
+fn place(name: Option<String>, date: Option<String>, counts: Counts, looks: &Looks, prices: &Prices) -> Place {
+    Place { name, date, items: priced(counts, looks, prices) }
+}
+
+fn refusal(code: u16) -> String {
+    match code {
+        401 | 403 => "Twój ekwipunek jest prywatny. W Steamie otwórz Edytuj profil, Ustawienia prywatności i ustaw Ekwipunek jako publiczny.",
+        429 => "Steam prosi o przerwę. Spróbuj za kilka minut.",
+        _ => "Nie mogę pobrać ekwipunku ze Steama. Spróbuj za chwilę.",
+    }
+    .into()
 }
 
 fn units(dir: &Path, account: &str) -> Result<Option<Units>, String> {
@@ -264,7 +292,7 @@ pub fn read(dir: &Path, account: &str, force: bool) -> Result<Worth, String> {
     let kept = LAST.lock().unwrap_or_else(|e| e.into_inner()).clone().filter(|(a, t, ..)| !force && a == account && t.elapsed() < ITEMS_FRESH);
     let file = dir.join("ekwipunek.json");
     let (mut places, mut problem, mut old_items) = (Vec::new(), None, None);
-    match kept.clone().map_or_else(|| from_steam(account), |(_, _, c, l)| Ok((c, l))) {
+    match kept.clone().map_or_else(|| from_steam(account, || ()).map_err(refusal), |(_, _, c, l)| Ok((c, l))) {
         Ok((counts, seen)) => {
             if kept.is_none() {
                 let copy = Kept { konto: account.into(), when: now(), rzeczy: counts.clone(), wyglad: seen.clone() };
