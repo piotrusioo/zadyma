@@ -197,9 +197,9 @@ export const pros = [
 
 /** Kolejność i nazwy jak w CS2 (cl_hud_color). Odcienie są przybliżone. */
 export const hudColors: [name: string, css: string][] = [
-  ["Kolor drużyny", "#e6c25c"], ["Biały", "#dcdcdc"], ["Jasnobiały", "#ffffff"], ["Jasnoniebieski", "#9cc7ff"], ["Niebieski", "#4c7dff"],
-  ["Fioletowy", "#b26bff"], ["Czerwony", "#ff4b4b"], ["Pomarańczowy", "#ff9a3c"], ["Żółty", "#ffe14d"], ["Zielony", "#5fe05f"],
-  ["Turkusowy", "#4fe3cf"], ["Różowy", "#ff86c8"], ["Kolor sojusznika", "#c9a58a"],
+  ["Kolor drużyny", "#eac057"], ["Biały", "#e8e8e8"], ["Jasnobiały", "#ffffff"], ["Jasnoniebieski", "#98c9ff"], ["Niebieski", "#267bff"],
+  ["Fioletowy", "#c967ff"], ["Czerwony", "#ff2b26"], ["Pomarańczowy", "#ff7426"], ["Żółty", "#fff726"], ["Zielony", "#41ff26"],
+  ["Turkusowy", "#73ffdc"], ["Różowy", "#ff9ece"], ["Kolor sojusznika", "#1fa486"],
 ];
 
 export const hudPresets: [name: string, values: Record<string, string>][] = [

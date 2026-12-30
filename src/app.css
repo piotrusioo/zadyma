@@ -189,9 +189,7 @@ input[type="range"], input[type="checkbox"] { accent-color: var(--amber); }
 /* HUD */
 .hud { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 26px; }
 .hud > :first-child { position: sticky; top: 0; align-self: start; }
-.screen { display: block; width: 100%; margin-bottom: 10px; border-radius: 10px; background: var(--panel); font-family: "Sofia Sans Extra Condensed Variable", sans-serif; font-weight: 700; }
-.screen text { paint-order: stroke; stroke: #0008; stroke-width: 4px; }
-.screen .ring { fill: none; stroke: #fff6; stroke-width: 2; }
+.screen { display: block; width: 100%; height: auto; margin-bottom: 10px; border-radius: 10px; background: var(--panel); }
 .real { display: flex; gap: 20px; align-items: center; }
 .real .screen { flex: none; width: auto; margin: 0 0 8px; background: none; overflow: visible; }
 .hud .controls h3:not(:first-child) { margin-top: 12px; }

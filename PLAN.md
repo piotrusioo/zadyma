@@ -71,6 +71,7 @@ Każda porada mówi: co masz, co polecamy, wpływ (duży / średni / mały) i co
 - [ ] 25. **Do 1.1.** Gotowe: podpowiedzi na rundę (kasa i własne granaty z GSI, domyślnie wyłączone), telefon sam reagujący na zmianę sieci, najsłabsza mapa w Dzienniku, taktyka jako kod na Discorda. Podpowiedzi sprawdzone w CS2 z botami: zakupy, ceny, rzut, śmierć i zamiana stron. Zostało: więcej granatów na Dust II.
 - [x] 17. **GitHub.** Publiczne repozytorium `piotrusioo/zadyma`, instalator w wydaniach i aktualizacje z aplikacji.
 - [x] 26. **Znajomi.** Ranking w Ekwipunku. Lista osób pochodzi z `localconfig.vdf` Steama na tym komputerze (tylko odczyt), a rzeczy z publicznych ekwipunków, pobieranych powoli w tle (`src-tauri/src/friends.rs`). Wyniki leżą w `znajomi/` w danych aplikacji i odświeżają się raz dziennie. Schowków znajomych Steam nie pokazuje.
+- [x] 27. **Prawdziwy zrzut w podglądzie HUD.** Obraz z gry na Mirage zamiast rysunku, a suwaki dalej działają. Porównany z grą przy tych samych ustawieniach: różnica koloru radaru i dołu ekranu średnio 2 do 4 na 255.
 
 Kolejność: 10 przed 11, żeby nowe granaty od razu dodawać już sprawdzonym sposobem. 17 można zrobić w każdej chwili.
 
