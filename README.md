@@ -29,7 +29,7 @@ Aplikacja nie dotyka uruchomionej gry i nie zmienia jej plików z kodem. Zapisuj
 - `npm run tauri dev`: uruchomienie
 - `cargo test --manifest-path src-tauri/Cargo.toml`: testy (z `-- --ignored` także na prawdziwym CS2)
 - `npm run tauri build`: instalator
-- Nowe wydanie: podnieś wersję w `package.json`, `src-tauri/Cargo.toml` i `src-tauri/tauri.conf.json`, a potem wypchnij tag, np. `v1.0.1`.
+- Nowe wydanie: podnieś wersję w `package.json`, `src-tauri/Cargo.toml` i `src-tauri/tauri.conf.json`, a potem wypchnij tag, np. `v1.1.0`.
 
 Błąd `LNK1104` oznacza za długą ścieżkę projektu. Ustaw `CARGO_TARGET_DIR` na krótką ścieżkę.
 

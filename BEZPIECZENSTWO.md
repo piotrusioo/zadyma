@@ -39,7 +39,7 @@ Nie ma nic wspólnego z grą. Aplikacja czyta z pliku Steama na tym komputerze t
 
 ## Podpowiedzi na rundę
 
-Od następnej wersji po 1.0.1 można włączyć podpowiedzi w zakładce Mecz. Na początku są wyłączone.
+Od wersji 1.1.0 można włączyć podpowiedzi w zakładce Mecz. Na początku są wyłączone.
 
 **Co czytają:** numer i fazę rundy, Twoją kasę, kamizelkę i hełm oraz to, czy masz karabin i jakie granaty. To samo widzisz na własnym ekranie. Po Twojej śmierci gra podaje dane kolegi, więc aplikacja je pomija.
 
