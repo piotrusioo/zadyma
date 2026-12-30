@@ -7,6 +7,19 @@ const mapName = (id: string) => maps.find(([m]) => m === id)?.[1] ?? id.replace(
 const modes: Record<string, string> = { competitive: "Turniejowy lub Premier", premier: "Premier", scrimcomp2v2: "Skrzydłowy", casual: "Uproszczony" };
 const when = new Intl.DateTimeFormat("pl", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 const result = (g: Game) => (!g.done ? "Przerwany" : g.score[0] > g.score[1] ? "Wygrana" : g.score[0] < g.score[1] ? "Przegrana" : "Remis");
+/** Tyle rund na jednej stronie, żeby wynik nie był przypadkiem jednego meczu. */
+const ENOUGH = 24;
+/** Najsłabsza mapa i strona, jeśli jest z czego wnioskować. */
+function weakest(games: Game[]) {
+  const sides = new Map<string, { map: string; side: "CT" | "T"; won: number; all: number }>();
+  for (const g of games) for (const r of g.rounds) {
+    const key = g.map + r.side, s = sides.get(key) ?? { map: g.map, side: r.side, won: 0, all: 0 };
+    s.all++; s.won += Number(r.won);
+    sides.set(key, s);
+  }
+  const worst = [...sides.values()].filter((s) => s.all >= ENOUGH).sort((a, b) => a.won / a.all - b.won / b.all)[0];
+  return worst && worst.won / worst.all < 0.5 ? worst : undefined;
+}
 const percent = (part: number, all: number) => (all ? `${Math.round((part / all) * 100)}%` : "–");
 
 function Rounds({ game }: { game: Game }) {
@@ -28,7 +41,7 @@ function Rounds({ game }: { game: Game }) {
   );
 }
 
-export default function Journal({ config, setConfig, notify }: Editor) {
+export default function Journal({ config, setConfig, notify, practice }: Editor) {
   const [games, setGames] = useState<Game[]>();
   const [asking, setAsking] = useState<number>();
 
@@ -58,6 +71,8 @@ export default function Journal({ config, setConfig, notify }: Editor) {
     };
   }).sort((a, b) => b.count - a.count);
 
+  const weak = weakest(games ?? []);
+
   return (
     <>
       <header>
@@ -66,6 +81,13 @@ export default function Journal({ config, setConfig, notify }: Editor) {
       </header>
       {!config.journal && <p className="lead-text">CS2 samo wysyła wynik i Twoje statystyki do aplikacji. Dane zostają na tym komputerze.</p>}
       {config.journal && games?.length === 0 && <p className="lead-text">Jeszcze pusto. Mecz zapisze się sam, jeśli aplikacja jest otwarta w trakcie gry.</p>}
+      {weak && (
+        <section className="round-now weak">
+          <h3>Najtrudniej masz na {mapName(weak.map)} w {weak.side}</h3>
+          <p>Wygrane rundy: {weak.won} z {weak.all}, czyli {percent(weak.won, weak.all)}.</p>
+          {maps.some(([m]) => m === weak.map) && <button className="main" onClick={() => practice(weak.map)}>Poćwicz granaty</button>}
+        </section>
+      )}
       {perMap.length > 0 && (
         <table>
           <thead><tr><th>Mapa</th><th>Wygrane mecze</th><th>Rundy w CT</th><th>Rundy w T</th><th>Zabójstwa / śmierci</th></tr></thead>

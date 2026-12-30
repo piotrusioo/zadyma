@@ -36,6 +36,8 @@ pub struct FoundConfig {
     pub map_detection: bool,
     /// Gra wysyła też wyniki, potrzebne do dziennika.
     pub journal: bool,
+    /// Podpowiedzi na rundę.
+    pub hints: bool,
     /// Klawisz, który w grze wczytuje zapisane zmiany.
     pub reload_key: Option<String>,
     pub smoke_key: Option<String>,
@@ -201,6 +203,7 @@ pub fn find(account_id: Option<String>) -> Result<FoundConfig, String> {
         game_running: game_running(),
         map_detection: gsi::enabled(&paths.game_cfg),
         journal: gsi::sends_results(&paths.game_cfg),
+        hints: gsi::sends_weapons(&paths.game_cfg),
         reload_key: key_for(RELOAD),
         smoke_key: key_for(SMOKE),
         next_key: key_for(NEXT),

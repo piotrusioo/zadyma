@@ -16,7 +16,7 @@ Działa na Windows 10 i 11.
 
 - **Granaty:** gdzie stanąć, w co celować i co wcisnąć, ze zdjęciami z gry. Wszystkie rzuty z bazy trafiły w teście w CS2. Jeden przewodnik Valve chybił i ma ostrzeżenie. Rzuty w ruchu są oznaczone jako trudne i pokazują dwa miejsca: gdzie celujesz i gdzie puszczasz granat.
 - **Trening:** klawisz przenosi do kolejnych rzutów na własnym serwerze.
-- **Mecz:** pokazuje Twoje granaty na mapę, którą grasz, także na telefonie w tej samej sieci.
+- **Mecz:** pokazuje Twoje granaty na mapę, którą grasz, także na telefonie w tej samej sieci. Może też podpowiadać, na co Cię stać i co rzucić z tego, co masz.
 - **Ustawienia:** klawisze, zakupy, celownik, HUD i FPS. Przed zmianą robi kopię.
 - **Ekwipunek:** wartość skinów w złotówkach.
 

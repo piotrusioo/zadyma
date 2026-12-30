@@ -470,3 +470,14 @@ nav { overflow-y: auto; scrollbar-width: none; }
 .phone-panel details { margin: 12px 0 4px; }
 .phone-panel summary { cursor: pointer; font-weight: 600; }
 .phone-panel details p { margin-top: 6px; max-width: 60ch; }
+
+/* Podpowiedzi na rundę */
+.hints { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: center; margin-bottom: 18px; }
+.round-now { margin-bottom: 22px; padding: 16px 22px 18px; border-radius: 16px; background: var(--glass); box-shadow: var(--edge); }
+.round-now h3 { font-size: 34px; line-height: 1.05; }
+.round-now p { margin-top: 4px; font-size: 20px; }
+.round-now + .hint { margin-bottom: 14px; }
+.weak .main { margin-top: 12px; }
+.paste { display: flex; gap: 8px; margin-top: 12px; }
+.paste input { flex: 1; min-width: 0; }
+.smoke-list textarea { width: 100%; font-size: 13px; }

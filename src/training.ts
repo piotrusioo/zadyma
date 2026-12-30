@@ -42,10 +42,10 @@ export const officialSmokes = async (map: string) =>
   (await api.officialSmokes(map)).map((s) => ({ ...s, throw: (valveThrows as Record<string, string>)[s.id] ?? s.throw }));
 
 /** Wszystkie smoki z mapy: własne, od Valve i z bazy. */
-export function useSmokes(map: string, notify: (text: string, bad?: boolean) => void) {
+export function useSmokes(map: string, notify: (text: string, bad?: boolean) => void, version = 0) {
   const [mine, setMine] = useState<Smoke[]>([]);
   const [official, setOfficial] = useState<Smoke[]>([]);
-  useEffect(() => { api.smokes().then(setMine).catch((e) => notify(String(e), true)); }, [notify]);
+  useEffect(() => { api.smokes().then(setMine).catch((e) => notify(String(e), true)); }, [notify, version]);
   useEffect(() => {
     let current = true;
     setOfficial([]);

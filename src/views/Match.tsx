@@ -4,7 +4,10 @@ import { api, type Editor, type Side } from "../config";
 import { maps } from "../data";
 import PhonePanel from "../PhonePanel";
 import Photos from "../Photos";
-import { fullName, sideOf, useSmokes, useTraining } from "../training";
+import RoundNow from "../RoundNow";
+import { adviceFor, fitting } from "../round";
+import { Toggle } from "../controls";
+import { fullName, isHard, sideOf, useSmokes, useTraining } from "../training";
 
 /** Na drugi monitor: tylko smoki z gwiazdką dla tej mapy i strony, od razu ze zdjęciami. */
 export default function Match({ config, setConfig, notify, match }: Editor) {
@@ -19,11 +22,21 @@ export default function Match({ config, setConfig, notify, match }: Editor) {
   useEffect(() => { if (match?.side) setSide(match.side); }, [match?.side]);
 
   const starred = all.filter((s) => training?.stars.includes(s.id));
-  const smokes = starred.filter((s) => (sideOf(s) ?? side) === side);
+  const here = (s: (typeof all)[number]) => (sideOf(s) ?? side) === side;
+  const advice = config.hints ? adviceFor(match, map, side) : undefined;
+  const mine = fitting(starred.filter(here), advice, match?.now?.phase);
+  // Bez gwiazdek na te granaty lepiej pokazać kilka łatwych niż pusty ekran w środku rundy.
+  const easy = advice?.kinds.length && !mine.length ? fitting(all.filter((s) => here(s) && !isHard(s)), advice, match?.now?.phase).slice(0, 6) : [];
+  const smokes = mine.length ? mine : easy;
   const mapName = maps.find(([m]) => m === map)?.[1];
 
   async function detect() {
     try { await api.enableMapDetection(); setConfig({ ...config, mapDetection: true, journal: true }); notify("Włączone. Zadziała po ponownym uruchomieniu CS2."); }
+    catch (e) { notify(String(e), true); }
+  }
+
+  async function hints(on: boolean) {
+    try { setConfig(await api.roundHints(config.account.id, on)); notify(on ? "Włączone. Zadziała po ponownym uruchomieniu CS2." : "Wyłączone od razu."); }
     catch (e) { notify(String(e), true); }
   }
 
@@ -43,9 +56,15 @@ export default function Match({ config, setConfig, notify, match }: Editor) {
         </div>
       </header>
       {phone && <PhonePanel notify={notify} />}
+      <div className="hints">
+        <Toggle label="Podpowiedzi na rundę" checked={config.hints} onChange={hints} />
+        <p className="hint">{config.hints ? "Czyta tylko Twoją kasę i Twoje granaty, z funkcji Valve. Przed grą na FACEIT zamknij Zadymę, bo mają ostrzejsze zasady." : "Powie, na co Cię stać i co rzucić z tego, co masz."}</p>
+      </div>
+      <RoundNow advice={advice} />
+      {easy.length > 0 && <p className="hint">Nie masz gwiazdek na te granaty, więc pokazuję łatwe rzuty.</p>}
       {training && smokes.length === 0 && (
         <p className="lead-text">
-          {starred.length ? `Masz gwiazdki na mapie ${mapName}, ale tylko po drugiej stronie.` : `Nie masz jeszcze gwiazdek na mapie ${mapName}.`} Dodasz je w zakładce Granaty.
+          {starred.some(here) ? "Na te granaty nie mam tu łatwych rzutów." : starred.length ? `Masz gwiazdki na mapie ${mapName}, ale tylko po drugiej stronie.` : `Nie masz jeszcze gwiazdek na mapie ${mapName}.`}{!starred.some(here) && " Dodasz je w zakładce Granaty."}
         </p>
       )}
       <ul className="match" data-few={smokes.length < 3 || undefined}>

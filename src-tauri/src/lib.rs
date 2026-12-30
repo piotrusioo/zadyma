@@ -104,6 +104,12 @@ fn enable_map_detection() -> Res<()> {
     gsi::enable(&paths(None)?.game_cfg)
 }
 
+#[tauri::command(async)]
+fn round_hints(account_id: String, on: bool) -> Res<FoundConfig> {
+    gsi::set_hints(&paths(None)?.game_cfg, on)?;
+    steam::find(Some(account_id))
+}
+
 /// Przygotowuje oba klawisze treningu. Pierwsze użycie dodaje je do konfigu i włącza GSI.
 #[tauri::command(async)]
 fn train(app: AppHandle, account_id: String, current: Option<Smoke>, next: Smoke, step: u32) -> Res<FoundConfig> {
@@ -225,7 +231,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             find_config, save_changes, list_backups, restore_backup, map_radar, map_view, map_overview, official_smokes,
-            list_smokes, save_smokes, load_smoke, enable_map_detection, train, end_training, load_training, save_training,
+            list_smokes, save_smokes, load_smoke, enable_map_detection, round_hints, train, end_training, load_training, save_training,
             review_config, disable_lines, list_games, delete_game,
             list_tactics, save_tactics, write_pack, read_pack, inventory_worth, phone_state, phone_switch,
             check_update, install_update

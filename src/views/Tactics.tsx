@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import Board, { FLIGHT, type Flight } from "../Board";
 import { api, type Editor, type Kind, type Overview, type Side, type Smoke, type Tactic } from "../config";
+import { fromCode, toCode } from "../code";
 import { maps } from "../data";
 import Photos from "../Photos";
 import tacticsJson from "../tactics.json";
@@ -34,8 +35,9 @@ export default function Tactics({ config, setConfig, notify, match }: Editor) {
   const [picked, setPicked] = useState<string>();
   const [step, setStep] = useState<string>();
   const [who, setWho] = useState(1);
+  const [added, setAdded] = useState(0);
   const radar = useRadar(map, notify);
-  const smokes = useSmokes(map, notify);
+  const smokes = useSmokes(map, notify, added);
   const saving = useRef<Promise<unknown>>(Promise.resolve());
   useEffect(() => { api.tactics().then(setOwn).catch((e) => notify(String(e), true)); }, [notify]);
 
@@ -62,7 +64,31 @@ export default function Tactics({ config, setConfig, notify, match }: Editor) {
     store([t, ...(own ?? [])]);
     setPicked(t.id); setStep(undefined);
   }
-  const open = (id?: string) => { setPicked(id); setStep(undefined); };
+  const [code, setCode] = useState("");
+  /** Gdy schowek odmówi, kod zostaje na ekranie do skopiowania ręcznie. */
+  const [shown, setShown] = useState("");
+  async function copy(t: Tactic) {
+    try {
+      const text = await toCode(t, await api.smokes());
+      try { await navigator.clipboard.writeText(text); notify("Skopiowane. Wklej kod znajomym, np. na Discordzie."); } catch { setShown(text); }
+    } catch (e) { notify(String(e), true); }
+  }
+  async function paste() {
+    if (!own) return notify("Nie mogę odczytać Twoich taktyk, więc ich nie nadpisuję.", true);
+    try {
+      const got = await fromCode(code), saved = await api.smokes();
+      const fresh = got.smokes.filter((s) => !saved.some((o) => o.id === s.id));
+      if (fresh.length) { await api.saveSmokes([...saved, ...fresh]); setAdded((n) => n + 1); }
+      const t = got.tactic, twin = [...own, ...ready].find((o) => o.id === t.id);
+      const same = twin && twin.name === t.name && JSON.stringify(twin.steps.map((x) => [x.throw, x.who])) === JSON.stringify(t.steps.map((x) => [x.throw, x.who]));
+      // Znajomy mógł zmienić tę samą taktykę, a Twojej wersji nie nadpisujemy.
+      const id = twin && !same ? crypto.randomUUID() : t.id;
+      if (!same) store([{ ...t, id }, ...own]);
+      setCode(""); setMap(t.map); setSide(t.side); setPicked(id); setStep(undefined);
+      notify(same ? "Masz już tę taktykę." : fresh.length ? "Dodane razem z granatami." : "Dodane.");
+    } catch (e) { notify(String(e), true); }
+  }
+  const open = (id?: string) => { setPicked(id); setStep(undefined); setShown(""); };
 
   async function go(s: Smoke) {
     try {
@@ -113,14 +139,20 @@ export default function Tactics({ config, setConfig, notify, match }: Editor) {
                 {!list.length && <li className="hint">Na tę mapę i stronę nie ma jeszcze taktyki. Ułóż własną z granatów w aplikacji.</li>}
               </ul>
               <button className="quiet" onClick={() => create()}>Nowa taktyka</button>
+              <form className="paste" onSubmit={(e) => { e.preventDefault(); paste(); }}>
+                <input aria-label="Kod taktyki od znajomego" placeholder="Kod od znajomego" value={code} onChange={(e) => setCode(e.target.value)} />
+                <button className="quiet" disabled={!code.trim()}>Dodaj</button>
+              </form>
             </>
           ) : (
             <>
               <div className="row">
                 <button className="quiet" onClick={() => open()}>Wróć</button>
+                <button className="quiet" disabled={!tactic.steps.length} onClick={() => copy(tactic)}>Kopiuj kod</button>
                 {!mine && <button className="quiet" onClick={() => create(tactic)}>Zmień po swojemu</button>}
                 {mine && <button className="quiet" onClick={() => { store(own!.filter((o) => o.id !== tactic.id)); open(); }}>Usuń</button>}
               </div>
+              {shown && <textarea aria-label="Kod taktyki" readOnly rows={4} value={shown} onFocus={(e) => e.currentTarget.select()} />}
               {mine ? <input aria-label="Nazwa taktyki" value={tactic.name} maxLength={80} onChange={(e) => change({ ...tactic, name: e.target.value })} /> : <h3>{tactic.name}</h3>}
               <ul className="picks steps">
                 {[...tactic.steps].sort((a, b) => a.who - b.who).map((x) => {

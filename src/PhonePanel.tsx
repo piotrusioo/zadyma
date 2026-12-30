@@ -55,17 +55,23 @@ export default function PhonePanel({ notify }: Pick<Editor, "notify">) {
             {!phone.connected && (
               <details>
                 <summary>Telefon się nie łączy?</summary>
-                <p>Otwórz w Windows: Ustawienia, Sieć i internet, Właściwości swojej sieci i wybierz „Sieć prywatna”. Rób to tylko w domu. Na telefonie wyłącz VPN i sieć dla gości.</p>
+                <p>Otwórz w Windows: Ustawienia, Sieć i internet, Właściwości swojej sieci i wybierz „Sieć prywatna”. Rób to tylko w domu. Na telefonie wyłącz VPN i sieć dla gości. Po zmianie Wi-Fi kod też się zmienia, więc zeskanuj go jeszcze raz.</p>
               </details>
             )}
             <p className="hint">Nie pokazuj tego kodu na streamie. Po wyłączeniu przestaje działać.</p>
           </div>
         </>
+      ) : phone.on ? (
+        <div>
+          <h3>Czekam na sieć</h3>
+          <p>Komputer nie jest teraz w sieci domowej. Podłącz kabel albo Wi-Fi, a kod pojawi się tu sam.</p>
+          <div className="row" style={{ marginTop: 14 }}><button className="quiet" disabled={busy} onClick={() => turn(false)}>Wyłącz</button></div>
+        </div>
       ) : (
         <div>
           <h3>Granaty na telefonie, obok monitora</h3>
           <p>Telefon sam pokaże Twoje granaty na mapę i stronę, na której grasz. Nic nie instalujesz, wystarczy zeskanować kod.</p>
-          <p className="hint">Dane idą tylko przez Twoją sieć domową. Telefon może czytać granaty i trzy klawisze ruchu, a niczego nie zmieni.</p>
+          <p className="hint">Dane idą tylko przez Twoją sieć domową. Telefon może czytać granaty, trzy klawisze ruchu i Twoją rundę, a niczego nie zmieni.</p>
           <div className="row" style={{ marginTop: 14 }}><button className="main" disabled={busy} onClick={() => turn(true)}>{busy ? "Włączam…" : "Włącz"}</button></div>
         </div>
       )}

@@ -51,6 +51,7 @@ export default function App() {
   const [saving, setSaving] = useState(false);
   const [note, setNote] = useState<Note>();
   const [match, setMatch] = useState<LiveMatch>();
+  const [practiceMap, setPracticeMap] = useState<string>();
   const live = useRef<LiveMatch>(undefined);
 
   const shell = useRef<HTMLDivElement>(null);
@@ -76,7 +77,7 @@ export default function App() {
       const before = live.current;
       const same = !!payload && before?.map === payload.map && before.mode === payload.mode;
       const now = payload ? { ...payload, side: payload.side ?? (same ? before.side : null) } : undefined;
-      if (same && before.side === now?.side) return;
+      if (same && before.side === now?.side && JSON.stringify(before.now) === JSON.stringify(now?.now)) return;
       live.current = now;
       setMatch(now);
       if (now && !same) setView((v) => (v === "Trening" ? v : "Na żywo"));
@@ -149,6 +150,8 @@ export default function App() {
     set,
     setConfig,
     notify,
+    practiceMap,
+    practice: (map) => { setPracticeMap(map); setView("Trening"); },
   };
   const Current = views[view];
   const [group, screens] = menu.find(([, list]) => list.includes(view))!;

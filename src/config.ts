@@ -9,6 +9,7 @@ export type FoundConfig = {
   gameRunning: boolean;
   mapDetection: boolean;
   journal: boolean;
+  hints: boolean;
   reloadKey: string | null;
   smokeKey: string | null;
   nextKey: string | null;
@@ -22,7 +23,9 @@ export type Changes = { convars: Values; binds: Values; video: Values };
 export type Backup = { id: string; time: number };
 export type Overview = { x: number; y: number; scale: number };
 export type Side = "T" | "CT";
-export type Match = { map: string; mode: string; side: Side | null };
+export type Match = { map: string; mode: string; side: Side | null; now?: Now | null };
+/** Runda oczami gracza. Bez `carry` gra nie podaje jeszcze broni. */
+export type Now = { round: number; phase: "freezetime" | "live" | "over"; money: number; armor: number; helmet: boolean; carry: { rifle: boolean; smoke: number; flash: number; molotov: number } | null };
 export type Kind = "smoke" | "flash" | "molotov";
 export type Smoke = {
   id: string;
@@ -78,6 +81,9 @@ export type Editor = {
   set: (kind: keyof Changes, values: Values) => void;
   setConfig: (c: FoundConfig) => void;
   notify: (text: string, bad?: boolean) => void;
+  /** Mapa, z którą otwiera się Trening. */
+  practiceMap?: string;
+  practice: (map: string) => void;
 };
 
 export type Worth = {
@@ -91,7 +97,7 @@ export type Worth = {
 };
 export type UpdateStatus = { current: string; newer: { version: string; notes: string } | null };
 /** Każda sieć komputera ma swój adres. Telefon widzi tylko tę, w której sam jest. */
-export type Phone = { links: { url: string; wifi: boolean }[]; connected: boolean };
+export type Phone = { on: boolean; links: { url: string; wifi: boolean }[]; connected: boolean };
 
 export const api = {
   find: (accountId?: string) => invoke<FoundConfig>("find_config", { accountId }),
@@ -106,6 +112,7 @@ export const api = {
   saveSmokes: (smokes: Smoke[]) => invoke<void>("save_smokes", { smokes }),
   loadSmoke: (accountId: string, smoke: Smoke) => invoke<FoundConfig>("load_smoke", { accountId, smoke }),
   enableMapDetection: () => invoke<void>("enable_map_detection"),
+  roundHints: (accountId: string, on: boolean) => invoke<FoundConfig>("round_hints", { accountId, on }),
   train: (accountId: string, current: Smoke | undefined, next: Smoke, step: number) => invoke<FoundConfig>("train", { accountId, current, next, step }),
   endTraining: () => invoke<void>("end_training"),
   training: () => invoke<Training>("load_training"),

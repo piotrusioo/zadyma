@@ -18,6 +18,8 @@ use tiny_http::{Method, Request, Server};
 const PORT: u16 = 47814;
 const FILE: &str = "telefon.json";
 const WORKERS: usize = 4;
+/// Co ile sprawdzamy, czy komputer zmienił sieć.
+const CHECK: Duration = Duration::from_secs(3);
 const SAFETY: &str = "X-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\nContent-Security-Policy: default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; frame-ancestors 'none'\r\n";
 type Res<T> = Result<T, String>;
 
@@ -36,15 +38,23 @@ struct Link {
     wifi: bool,
 }
 
+struct Open {
+    ip: Ipv4Addr,
+    server: Arc<Server>,
+    link: Link,
+}
+
 struct Running {
-    servers: Vec<Arc<Server>>,
-    links: Vec<Link>,
+    open: Vec<Open>,
+    key: String,
     seen: Option<Instant>,
 }
 static NOW: Mutex<Option<Running>> = Mutex::new(None);
 
 #[derive(Serialize)]
 pub struct State {
+    /// Włączony bez adresów czeka na sieć.
+    on: bool,
     links: Vec<Link>,
     connected: bool,
 }
@@ -56,7 +66,8 @@ fn running() -> std::sync::MutexGuard<'static, Option<Running>> {
 pub fn state() -> State {
     let now = running();
     State {
-        links: now.as_ref().map(|r| r.links.clone()).unwrap_or_default(),
+        on: now.is_some(),
+        links: now.as_ref().map(|r| r.open.iter().map(|o| o.link.clone()).collect()).unwrap_or_default(),
         connected: now.as_ref().and_then(|r| r.seen).is_some_and(|t| t.elapsed() < Duration::from_secs(7)),
     }
 }
@@ -65,11 +76,15 @@ pub fn state() -> State {
 /// Liczą się tylko karty z routerem, więc karty wirtualne i odłączone odpadają.
 fn home_addresses() -> Vec<(Ipv4Addr, bool)> {
     #[cfg(debug_assertions)]
-    if let Ok(list) = std::env::var("KONF_TELEFON") {
+    if let Ok(mut list) = std::env::var("KONF_TELEFON") {
+        // Plik zamiast listy pozwala testom zmieniać sieć w trakcie.
+        if let Some(file) = list.strip_prefix('@') {
+            list = fs::read_to_string(file).unwrap_or_default();
+        }
         return list.split(',').enumerate().filter_map(|(i, ip)| Some((ip.parse().ok()?, i == 0))).collect();
     }
     let mut found = adapters();
-    found.sort_by_key(|(_, wifi)| !wifi);
+    found.sort_by_key(|(ip, wifi)| (!wifi, *ip));
     found
 }
 
@@ -149,51 +164,69 @@ pub fn resume(app: AppHandle, data: PathBuf) {
 pub fn start(app: AppHandle, data: PathBuf) -> Res<State> {
     let mut now = running();
     if now.is_none() {
-        let homes = home_addresses();
-        if homes.is_empty() {
-            return Err("Nie widzę sieci domowej. Połącz komputer z tym samym Wi-Fi lub routerem co telefon.".into());
-        }
         let key = match saved(&data) {
             Some(s) => s.key,
             None => new_key()?,
         };
-        // Zajęty port zwykle znaczy drugą kopię aplikacji, wtedy bierzemy dowolny wolny.
-        let open: Vec<_> = homes
-            .into_iter()
-            .filter_map(|(ip, wifi)| {
-                let server = Server::http((ip, PORT)).or_else(|_| Server::http((ip, 0))).ok()?;
-                let host = server.server_addr().to_ip()?.to_string();
-                Some((Arc::new(server), host, wifi))
-            })
-            .collect();
-        if open.is_empty() {
-            return Err("Nie mogę włączyć połączenia z telefonem.".into());
-        }
         save(&data, &Saved { key: key.clone(), on: true })?;
-        for (server, host, _) in open.iter().flat_map(|o| std::iter::repeat_n(o, WORKERS)) {
-            let (server, app, data, host, key) = (server.clone(), app.clone(), data.clone(), host.clone(), key.clone());
-            std::thread::spawn(move || {
-                for req in server.incoming_requests() {
-                    answer(req, &app, &data, &host, &key);
+        let run = now.insert(Running { open: Vec::new(), key: key.clone(), seen: None });
+        follow(run, home_addresses(), &app, &data);
+        std::thread::spawn(move || {
+            loop {
+                std::thread::sleep(CHECK);
+                let homes = home_addresses();
+                match running().as_mut() {
+                    // Inny klucz to już nowe włączenie, z własnym pilnowaniem.
+                    Some(r) if r.key == key => follow(r, homes, &app, &data),
+                    _ => return,
                 }
-            });
-        }
-        *now = Some(Running {
-            links: open.iter().map(|(_, host, wifi)| Link { url: format!("http://{host}/#{key}"), wifi: *wifi }).collect(),
-            servers: open.into_iter().map(|(server, ..)| server).collect(),
-            seen: None,
+            }
         });
     }
     drop(now);
     Ok(state())
 }
 
+/// Dopasowuje serwery do sieci komputera: znikła albo zmieniła adres, doszło Wi-Fi.
+fn follow(run: &mut Running, homes: Vec<(Ipv4Addr, bool)>, app: &AppHandle, data: &Path) {
+    run.open.retain(|o| {
+        let stays = homes.iter().any(|(ip, _)| *ip == o.ip);
+        if !stays {
+            close(&o.server);
+        }
+        stays
+    });
+    for (ip, wifi) in &homes {
+        if run.open.iter().any(|o| o.ip == *ip) {
+            continue;
+        }
+        // Zajęty port zwykle znaczy drugą kopię aplikacji, wtedy bierzemy dowolny wolny.
+        let Ok(server) = Server::http((*ip, PORT)).or_else(|_| Server::http((*ip, 0))) else { continue };
+        let Some(host) = server.server_addr().to_ip().map(|a| a.to_string()) else { continue };
+        let server = Arc::new(server);
+        for _ in 0..WORKERS {
+            let (server, app, data, host, key) = (server.clone(), app.clone(), data.to_path_buf(), host.clone(), run.key.clone());
+            std::thread::spawn(move || {
+                for req in server.incoming_requests() {
+                    answer(req, &app, &data, &host, &key);
+                }
+            });
+        }
+        run.open.push(Open { ip: *ip, server, link: Link { url: format!("http://{host}/#{}", run.key), wifi: *wifi } });
+    }
+    run.open.sort_by_key(|o| homes.iter().position(|(ip, _)| *ip == o.ip));
+}
+
+fn close(server: &Server) {
+    for _ in 0..WORKERS {
+        server.unblock();
+    }
+}
+
 /// Wyłączenie zmienia też klucz, więc stary kod QR przestaje działać.
 pub fn stop(data: &Path) -> Res<State> {
     if let Some(r) = running().take() {
-        for server in r.servers.iter().flat_map(|s| std::iter::repeat_n(s, WORKERS)) {
-            server.unblock();
-        }
+        r.open.iter().for_each(|o| close(&o.server));
     }
     save(data, &Saved { key: new_key()?, on: false })?;
     Ok(state())

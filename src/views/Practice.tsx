@@ -9,8 +9,8 @@ import { fullName, grade, KNOWN, pickNext, useSmokes, useTraining } from "../tra
 
 type Session = { current?: Smoke; next: Smoke; step: number; repeats: number };
 
-export default function Practice({ config, setConfig, notify }: Editor) {
-  const [map, setMap] = useState("de_mirage");
+export default function Practice({ config, setConfig, notify, practiceMap }: Editor) {
+  const [map, setMap] = useState(practiceMap ?? "de_mirage");
   const [gameMap, setGameMap] = useState<string>();
   const { training, latest, update } = useTraining(notify);
   const [session, setSession] = useState<Session>();

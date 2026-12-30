@@ -5,6 +5,8 @@ import type { Match, Overview, Side, Smoke, Values } from "./config";
 import { maps } from "./data";
 import Board from "./Board";
 import Photos from "./Photos";
+import RoundNow from "./RoundNow";
+import { adviceFor, fitting } from "./round";
 import Throw from "./Throw";
 import { community, fullName, kindOf, reach, sideOf, isHard, walk } from "./training";
 import valveThrows from "./valve-throws.json";
@@ -111,7 +113,9 @@ function App() {
   const all = useMemo(() => [...start.mine, ...official, ...community].filter((s) => s.map === map), [start.mine, official, map]);
   const here = all.filter((s) => (sideOf(s) ?? side) === side), starred = here.filter((s) => live?.stars.includes(s.id));
   // Bez gwiazdek pokazujemy wszystko, żeby telefon nie był pusty.
-  const list = only && starred.length ? starred : here;
+  const advice = adviceFor(match, map, side), phase = match?.now?.phase;
+  const mine = fitting(starred, advice, phase);
+  const list = only && mine.length ? mine : fitting(here, advice, phase);
   const shown = all.find((s) => s.id === open);
 
   if (state === "zły kod" || !key) return <div className="lost"><h1>Zeskanuj kod jeszcze raz</h1><p>Ten kod już nie działa. Nowy znajdziesz na komputerze: zakładka Mecz, przycisk „Pokaż na telefonie”.</p></div>;
@@ -123,6 +127,7 @@ function App() {
           <div className="sides">{(["T", "CT"] as Side[]).map((s) => <button key={s} aria-pressed={side === s} onClick={() => setSide(s)}>{s}</button>)}</div>
         </header>
         <p className="linked" data-on={state === "jest" || undefined} role="status">{state === "brak" ? "Nie widzę komputera. Sprawdź, czy aplikacja jest otwarta." : state === "łączę" ? "Łączę…" : match ? "Mecz trwa" : "Czekam na mecz"}</p>
+        <RoundNow advice={advice} />
         {starred.length > 0 ? (
           <div className="chips"><button aria-pressed={only} onClick={() => setOnly(true)}>Z gwiazdką {starred.length}</button><button aria-pressed={!only} onClick={() => setOnly(false)}>Wszystkie {here.length}</button></div>
         ) : live && <p className="hint">Daj gwiazdkę swoim granatom na komputerze, a zostaną tu tylko one.</p>}
